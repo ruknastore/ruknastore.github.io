@@ -35,6 +35,16 @@ button{cursor:pointer}
 .rcpt.ok{border-style:solid;background:#e9f6ee}.rcpt img{max-width:100%;max-height:220px;border-radius:10px}
 .sendwa.off{background:#9aa59f!important;animation:none!important;box-shadow:none!important;cursor:not-allowed}
 .lockn{margin:6px 0 0;text-align:center;font-size:13px;color:#8a5a00;font-weight:700}.lockn.hey{color:#c0392b;transform:scale(1.05);transition:.2s}
+.sug{position:fixed;inset-inline:12px;bottom:14px;z-index:70;max-width:520px;margin-inline:auto;background:#fff;border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.28);padding:16px 16px 12px;border-top:5px solid var(--gr);animation:sugIn .35s ease}
+@keyframes sugIn{from{transform:translateY(30px);opacity:0}}
+.sug .x,.msug .x{position:absolute;top:8px;inset-inline-end:10px;background:none;border:0;font-size:26px;line-height:1;cursor:pointer;color:var(--mute)}
+.sug>b,.msug>b{display:block;font-size:17px;color:var(--gr);margin-inline-end:30px}.sug>p,.msug>p{margin:6px 0 10px;font-weight:600;line-height:1.6}
+.sr{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #eee}.sr .th{width:56px;height:56px;flex:none;border-radius:10px;overflow:hidden;background:#f3f0ea;position:relative;display:grid;place-items:center}
+.sr .th .ph,.sr .th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background-size:500% 400%}.sr .th svg{width:34px;height:34px}
+.sr .nm{flex:1;font-weight:700;font-size:14px;cursor:pointer}.sr .nm small{display:block;color:var(--mute);font-weight:600}.sr .add{padding:8px 14px;flex:none!important;width:auto!important;min-width:84px}.sr .add[disabled]{background:#e9f6ee;color:var(--gr)}
+.msug{position:relative;background:#f4faf6;border:1px solid #cfe9d9;border-radius:14px;padding:12px}
+.pairs{border:1px dashed #cfe9d9;background:#f8fcf9;border-radius:12px;padding:12px;display:grid;gap:8px}.pairs .chp{display:inline-flex;align-items:center;gap:6px;background:#e9f6ee;border-radius:99px;padding:4px 10px;margin:2px;font-weight:700;font-size:13px}
+.pairs .chp button{border:0;background:none;font-size:18px;cursor:pointer;color:#b3261e}.pairs .res button{display:block;width:100%;text-align:start;border:0;border-bottom:1px solid #eee;background:#fff;padding:8px;cursor:pointer;font:inherit}
 </style>
 </head>
 <body>
@@ -348,6 +358,7 @@ button.wa{border:0;width:100%;cursor:pointer;font-family:inherit}
 </style>
 <a class="fab" id="fab" href="#" target="_blank" rel="noopener" aria-label="واتساب المحل"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.8 14.1c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1-.4-.1-1-.3-1.7-.6-3-1.3-4.9-4.3-5-4.5-.2-.2-1.2-1.6-1.2-3s.8-2.2 1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.1.1.7-.2 1.4z"/></svg></a>
 <div class="toast" id="toast" role="status"></div>
+<div class="sug" id="sug" role="dialog" aria-label="اقتراح من المتجر" hidden></div>
 <div class="shade" id="shade"></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="تفاصيل المنتج"></div>
 <div class="modal done" id="done" role="dialog" aria-modal="true" aria-label="الدفع"></div>
@@ -867,7 +878,27 @@ let tt;
 function toast(t, err){ const el = $("toast"); el.textContent = t; el.classList.toggle("err", !!err); el.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("on"), 2000); }
 function bump(){ const b = $("openCart"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); }
 function changed(){ updateCards(); renderCart(); save(); }
-function add(id,n){ const x = byId(id); if (!x) return; const was = cart[id]||0; cart[id] = was + n; if (!was) toast(`أُضيف «${nm(x)}» للسلة`); bump(); changed(); }
+function add(id,n,quiet){ const x = byId(id); if (!x) return; const was = cart[id]||0; cart[id] = was + n; if (!was) toast(`أُضيف «${nm(x)}» للسلة`); bump(); changed(); if (!was && !quiet) showSug(x); }
+const sugOf = x => {
+  if (!x) return null;
+  const has = a => Array.isArray(a.pr) && a.pr.length;
+  const s = has(x) ? x : (x.g ? ALL.find(a => a.g === x.g && has(a)) : null);
+  if (!s) return null;
+  const items = s.pr.map(byId).filter(v => v && !v.hidden && !(v.issue && v.issue.length) && v.id !== x.id);
+  return items.length ? {note: s.pn || "", items} : null;
+};
+const sugRows = items => items.map(v => `<div class="sr"><div class="th">${pic(v) || icon(v.c)}</div><div class="nm" data-o="${esc(v.id)}">${esc(nm(v))}<small>${fmt(v.p)}</small></div><button class="add" data-sa="${esc(v.id)}"${cart[v.id] ? " disabled" : ""}>${cart[v.id] ? "✓ في السلة" : "أضف"}</button></div>`).join("");
+const sugSeen = new Set();
+function showSug(x){
+  const sg = sugOf(x); if (!sg) return;
+  const key = x.g || x.id; if (sugSeen.has(key)) return;
+  const left = sg.items.filter(v => !cart[v.id]); if (!left.length) return;
+  sugSeen.add(key);
+  const el = $("sug");
+  el.innerHTML = `<button class="x" data-sx aria-label="إغلاق">×</button><b>💡 يقترح لك المتجر</b><p>${esc(sg.note || `يُستخدم مع «${x.g || x.n}» لنتيجة أفضل`)}</p>${sugRows(left)}`;
+  el.hidden = false;
+}
+function closeSug(){ $("sug").hidden = true; }
 
 const shade = $("shade");
 function openDrawer(v){ $("drawer").classList.toggle("on", v); shade.classList.toggle("on", v || $("modal").classList.contains("on")); }
@@ -875,14 +906,14 @@ let mg = null;
 function openModal(id, keep){
   const x = byId(id); if (!x) return; mid = id; if (!keep) mq = 1;
   mg = GRID.find(g => g.vars.some(v => v.id === id)) || {k:"i|"+id, t:nm(x), vars:[x]};
-  $("modal").innerHTML = `<button class="x" data-close aria-label="إغلاق">×</button><div class="img">${icon(x.c)}${pic(x, mg)}</div><div class="mb"><h3>${esc(mg.t)}</h3>${vchips(mg, x, "data-mv")}<p style="margin:0;color:var(--mute)">${esc(x.d)}</p><span class="price" style="font-size:24px">${fmt(x.p)}</span><div class="row"><div class="qty"><button data-mq="-1" aria-label="إنقاص">−</button><span id="mqv">${mq}</span><button data-mq="1" aria-label="زيادة">+</button></div><button class="add" data-madd>أضف للسلة</button></div></div>`;
+  $("modal").innerHTML = `<button class="x" data-close aria-label="إغلاق">×</button><div class="img">${icon(x.c)}${pic(x, mg)}</div><div class="mb"><h3>${esc(mg.t)}</h3>${vchips(mg, x, "data-mv")}<p style="margin:0;color:var(--mute)">${esc(x.d)}</p>${(() => { const sg = sugOf(x); return sg ? `<div class="msug"><b>💡 يُستخدم معه</b>${sg.note ? `<p>${esc(sg.note)}</p>` : ""}${sugRows(sg.items)}</div>` : ""; })()}<span class="price" style="font-size:24px">${fmt(x.p)}</span><div class="row"><div class="qty"><button data-mq="-1" aria-label="إنقاص">−</button><span id="mqv">${mq}</span><button data-mq="1" aria-label="زيادة">+</button></div><button class="add" data-madd>أضف للسلة</button></div></div>`;
   $("modal").classList.add("on"); shade.classList.add("on");
   $("modal").querySelector("[data-madd]").focus();
 }
 function closeModal(){ $("modal").classList.remove("on"); shade.classList.toggle("on", $("drawer").classList.contains("on")); }
 
 /* ---------- settings (owner) ---------- */
-let editing = null, editImg = null, delArm = false;
+let editing = null, editImg = null, delArm = false, editPr = [];
 function setStatus(t){ $("admStatus").textContent = t; }
 let admShown = 60, revShown = 40, admList = [];
 const sel = new Set();
@@ -925,6 +956,11 @@ function openEditor(x){
       <label>اسم الحجم أو طريقة البيع<input id="eVL" placeholder="مثال: 5 لتر، بالكيلو، جونية"></label>
     </div>
     <div class="ainfo" id="gInfo" style="margin:0"></div>
+    <div class="pairs"><b>💡 منتجات تُستخدم معه (تطلع اقتراح للزبون)</b>
+      <div id="prChips"></div>
+      <input id="prQ" placeholder="ابحث عن منتج عشان تضيفه…" autocomplete="off"><div class="res" id="prRes"></div>
+      <label>الملاحظة اللي تطلع للزبون<textarea id="ePN" rows="2" maxlength="200" placeholder="مثال: استخدمه مع الهيومك أسيد عشان تتقوى الجذور وتتضاعف النتيجة"></textarea></label>
+      <small style="color:var(--mute)">إذا المنتج له أكثر من حجم، يكفي تضبطها على حجم واحد وتطلع لكل أحجامه.</small></div>
     <div class="two" hidden>
     </div>
     <div class="photo"><div class="pv" id="ePv"></div><div class="acts">${assets?`<label class="btn o" style="display:inline-flex;align-items:center;cursor:pointer">رفع صورة<input id="eFile" type="file" accept="image/*" hidden></label>`:'<span class="note">رفع الصور متاح لمالك المتجر فقط</span>'}<button type="button" class="btn o" id="eNoImg">بدون صورة</button></div></div>
@@ -934,6 +970,15 @@ function openEditor(x){
   $("eN").value = editing.n || ""; $("eD").value = editing.d || ""; $("eP").value = editing.p === "" ? "" : num(editing.p);
   $("eC").value = catOf(editing.c) ? editing.c : (CATL[0]||{}).k || ""; $("eT").value = editing.t || ""; $("eO").value = num(editing.o); $("eG").value = editing.g || ""; $("eVL").value = editing.vl || ""; $("eH").checked = !!editing.hidden && !(editing.issue && editing.issue.length) || !!editing.off;
   drawPv();
+  editPr = Array.isArray(editing.pr) ? editing.pr.filter(id => byId(id)) : []; $("ePN").value = editing.pn || "";
+  const drawPr = () => {
+    $("prChips").innerHTML = editPr.length ? editPr.map(id => `<span class="chp">${esc(nm(byId(id)))}${byId(id).hidden ? " (مخفي)" : ""}<button type="button" data-prx="${esc(id)}" aria-label="إزالة">×</button></span>`).join("") : '<small style="color:var(--mute)">ما فيه منتجات مختارة.</small>';
+    const q = $("prQ").value.trim();
+    $("prRes").innerHTML = q ? ALL.filter(a => a.id !== editing.id && !editPr.includes(a.id) && (String(a.n) + " " + String(a.g || "")).includes(q)).slice(0, 8).map(a => `<button type="button" data-prp="${esc(a.id)}">${esc(nm(a))} · ${fmt(a.p)}${a.hidden ? " · مخفي" : ""}</button>`).join("") || '<small>ما فيه نتائج</small>' : "";
+  };
+  drawPr(); $("prQ").oninput = drawPr;
+  $("prChips").onclick = e => { const b = e.target.closest("[data-prx]"); if (b) { editPr = editPr.filter(i => i !== b.dataset.prx); drawPr(); } };
+  $("prRes").onclick = e => { const b = e.target.closest("[data-prp]"); if (b && editPr.length < 6) { editPr.push(b.dataset.prp); $("prQ").value = ""; drawPr(); $("prQ").focus(); } };
   const gi = () => {
     const g = $("eG").value.trim(), mem = g ? ALL.filter(a => a.g === g && a.id !== editing.id) : [];
     $("gInfo").innerHTML = !g ? "عشان تجمع أحجام أو طرق بيع (مثل جونية وبالكيلو) في بطاقة وحدة: اكتب <b>نفس الاسم الرئيسي</b> في كل منتج منها، واختر لكل واحد اسم حجمه."
@@ -976,7 +1021,7 @@ function shrink(file, max){
 async function saveProduct(e){
   e.preventDefault(); if (!db) return setStatus("لا يوجد اتصال بقاعدة البيانات.");
   const id = editing.id || ("p" + Date.now().toString(36));
-  const data = {n:$("eN").value.trim(), d:$("eD").value.trim(), p:num($("eP").value), c:$("eC").value, t:$("eT").value.trim(), o:num($("eO").value), hidden:$("eH").checked, img:editImg || "", issue:[], g:$("eG").value.trim(), vl:$("eVL").value.trim()};
+  const data = {n:$("eN").value.trim(), d:$("eD").value.trim(), p:num($("eP").value), c:$("eC").value, t:$("eT").value.trim(), o:num($("eO").value), hidden:$("eH").checked, img:editImg || "", issue:[], g:$("eG").value.trim(), vl:$("eVL").value.trim(), pr:editPr.slice(0, 6), pn:$("ePN").value.trim().slice(0, 200)};
   if (!data.n) return;
   $("eSave").disabled = true;
   try { await db.doc("items/" + id).set(data); toast("تم حفظ المنتج"); $("editor").innerHTML = ""; editing = null; }
@@ -1002,7 +1047,7 @@ function renderReview(){
     <div class="acts"><button class="btn g" data-rv="ok">اعتماد وإظهار</button><button class="btn o" data-rv="edit">تعديل كامل</button><button class="btn o" data-rv="del">حذف</button></div></div>`).join("") + (list.length > revShown ? `<button class="btn more" id="revMore">عرض المزيد (${list.length - revShown})</button>` : "")
     : `<p class="empty">ما فيه منتجات تحتاج مراجعة 👍</p>`;
 }
-function docOf(x, over){ const d = {n:x.n, d:x.d||"", p:num(x.p), c:x.c||"", t:x.t||"", o:num(x.o), hidden:!!x.hidden, img:okId(x.img)?x.img:"", issue:Array.isArray(x.issue)?x.issue:[], g:x.g||"", vl:x.vl||""}; if (x.sug) d.sug = x.sug; if (x.off) d.off = 1; return {...d, ...over}; }
+function docOf(x, over){ const d = {n:x.n, d:x.d||"", p:num(x.p), c:x.c||"", t:x.t||"", o:num(x.o), hidden:!!x.hidden, img:okId(x.img)?x.img:"", issue:Array.isArray(x.issue)?x.issue:[], g:x.g||"", vl:x.vl||""}; if (x.sug) d.sug = x.sug; if (x.off) d.off = 1; if (Array.isArray(x.pr) && x.pr.length) { d.pr = x.pr; d.pn = x.pn || ""; } return {...d, ...over}; }
 async function reviewAction(b){
   const row = b.closest("[data-rid]"), x = byId(row.dataset.rid); if (!x || !db) return;
   const v = k => row.querySelector(`[data-k=${k}]`).value;
@@ -1257,6 +1302,10 @@ $("ac").addEventListener("change", () => { admShown = 60; renderAdmin(); });
 document.addEventListener("click", e => {
   const t = e.target;
   const a = t.closest("[data-a]"), m = t.closest("[data-m]"), c = t.closest("[data-c]"), o = t.closest("[data-o]"), ed = t.closest("[data-edit]");
+  const sa = t.closest("[data-sa]");
+  if (sa) { if (!sa.disabled) { add(sa.dataset.sa, 1, true); sa.disabled = true; sa.textContent = "✓ في السلة"; const el = $("sug"); if (!el.hidden && !el.querySelector("[data-sa]:not([disabled])")) setTimeout(closeSug, 900); } return; }
+  if (t.closest("[data-sx]")) { closeSug(); return; }
+  if (t.closest("#sug [data-o]")) closeSug();
   if (a) add(a.dataset.a, 1);
   else if (m) { const k = m.dataset.m; cart[k] = (cart[k]||0) - 1; if (cart[k] <= 0) delete cart[k]; changed(); }
   else if (c) { cat = c.dataset.c; shown = 48; renderCats(); renderGrid(); }
@@ -1277,10 +1326,10 @@ $("q").addEventListener("input", e => { q = e.target.value.trim(); shown = 48; r
 $("sort").addEventListener("change", e => { sort = e.target.value; renderGrid(); });
 ["cname","carea","cnote"].forEach(i => $(i).addEventListener("input", renderCart));
 document.querySelectorAll("input[name=how],input[name=pay]").forEach(r => r.addEventListener("change", renderCart));
-$("openCart").onclick = () => openDrawer(true);
+$("openCart").onclick = () => { closeSug(); openDrawer(true); };
 $("close").onclick = () => openDrawer(false);
 shade.onclick = () => { closeModal(); closeDone(); openDrawer(false); };
-document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("adm").classList.contains("on")) openAdmin(false); else { closeModal(); closeDone(); openDrawer(false); } } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("sug").hidden) closeSug(); else if ($("adm").classList.contains("on")) openAdmin(false); else { closeModal(); closeDone(); openDrawer(false); } } });
 addEventListener("scroll", () => $("hdr").classList.toggle("sh", scrollY > 10), {passive:true});
 addEventListener("claude:export", e => e.detail.setRows("#grid", visible().map(x => ({"المنتج":x.n,"القسم":(catOf(x.c)||{l:""}).l,"الوصف":x.d,"السعر":fmt(x.p)}))));
 
