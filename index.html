@@ -31,6 +31,10 @@ button,input,textarea,select{font:inherit;font-size:16px}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--gr);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.rcpt{display:flex;flex-direction:column;align-items:center;gap:8px;border:2px dashed var(--grl);border-radius:14px;padding:16px;cursor:pointer;font-weight:800;color:var(--grl);text-align:center;margin:4px 0 10px}
+.rcpt.ok{border-style:solid;background:#e9f6ee}.rcpt img{max-width:100%;max-height:220px;border-radius:10px}
+.sendwa.off{background:#9aa59f!important;animation:none!important;box-shadow:none!important;cursor:not-allowed}
+.lockn{margin:6px 0 0;text-align:center;font-size:13px;color:#8a5a00;font-weight:700}.lockn.hey{color:#c0392b;transform:scale(1.05);transition:.2s}
 </style>
 </head>
 <body>
@@ -731,7 +735,7 @@ function renderCats(){
   $("cats").innerHTML = CATS.filter(([k]) => k === "all" || !loaded || has.has(k)).map(([k,l]) => `<button data-c="${k}" aria-pressed="${k===cat}">${k==="all"?ICON.all:icon(k)}${esc(l)}</button>`).join("");
 }
 const nm = x => x.g ? `${x.g} – ${x.vl || ""}` : x.n;
-let selV = {}, ORDER_T = "";
+let selV = {}, ORDER_T = "", RCPT = null;
 function groups(list){
   const m = new Map(), out = [];
   for (const x of list) {
@@ -802,18 +806,22 @@ function showDone(num){
   const pay = document.querySelector('input[name=pay]:checked').value, how = document.querySelector('input[name=how]:checked').value;
   const sec = !!waNum2() && num === waNum2();
   const P = sec ? {bank:INFO.bank2, holder:INFO.holder2, acc:INFO.acc2, payPhone:INFO.payPhone2} : {bank:INFO.bank, holder:INFO.holder, acc:INFO.acc, payPhone:INFO.payPhone};
-  const tr = pay === "تحويل بنكي", hasBank = P.acc || P.payPhone;
+  const tr = pay === "تحويل بنكي", hasBank = P.acc || P.payPhone, trB = tr && hasBank; RCPT = null;
   const row = (l,v,c) => v ? `<div class="r"><span>${l}</span><b${c?' dir="ltr"':''}>${esc(v)}</b>${c?`<button class="cp" data-copy="${esc(v)}">نسخ</button>`:""}</div>` : "";
   const wa = "https://wa.me/" + num;
-  $("done").innerHTML = `<div class="top"><svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#fff"/><path d="M17 29l7 7 15-16" stroke="#008043" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>خطوة أخيرة</h3><p>اضغط الزر الأخضر عشان يوصلنا طلبك على الواتساب</p></div>
+  $("done").innerHTML = `<div class="top"><svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#fff"/><path d="M17 29l7 7 15-16" stroke="#008043" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>خطوة أخيرة</h3><p>${trB ? "حوّل المبلغ وارفق صورة التحويل، بعدها أرسل الطلب على الواتساب" : "اضغط الزر الأخضر عشان يوصلنا طلبك على الواتساب"}</p></div>
   <div class="mb">
-    <a class="sendwa" id="sendWa" href="https://wa.me/${num}?text=${ORDER_T}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg>أرسل الطلب على الواتساب</a>
-    <div class="sent" id="sentNote" hidden>✓ تم فتح الواتساب. لا تنسى تضغط إرسال هناك.</div>
+    ${trB ? "" : `<a class="sendwa" id="sendWa" href="https://wa.me/${num}?text=${ORDER_T}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg>أرسل الطلب على الواتساب</a>
+    <div class="sent" id="sentNote" hidden>✓ تم فتح الواتساب. لا تنسى تضغط إرسال هناك.</div>`}
     <div class="r" style="display:flex;justify-content:space-between;align-items:baseline"><span>المبلغ المطلوب</span><span class="big">${fmt(total)}</span></div>
     ${tr ? `<h3 style="font-size:20px">الدفع بالتحويل البنكي</h3>
       ${INFO.payNote ? `<p style="margin:0;font-weight:700;color:var(--grl)">${esc(INFO.payNote)}</p>` : ""}
       ${hasBank ? `<div class="paybox">${row("البنك", P.bank)}${row("اسم الحساب", P.holder)}${row("رقم الحساب", P.acc, 1)}${row("التحويل برقم الهاتف", P.payPhone, 1)}</div>` : `<div class="paybox"><p style="margin:0">بنرسل لك بيانات الحساب على الواتساب بعد ما نأكد طلبك.</p></div>`}
-      <ol class="steps"><li>أرسل الطلب بالزر الأخضر فوق.</li>${hasBank ? `<li>حوّل المبلغ ${fmt(total)} على الحساب أو برقم الهاتف.</li><li>أرسل صورة إيصال التحويل على <a` : `<li>انتظر رسالتنا ببيانات الحساب.</li><li>حوّل المبلغ ${fmt(total)} وأرسل صورة الإيصال على <a`} href="${wa}" target="_blank" rel="noopener" dir="ltr" style="white-space:nowrap;color:var(--grl);font-weight:700">${prettyN(num)}</a>.</li>${hasBank ? "<li>نأكد طلبك ونجهّزه بعد ما يوصلنا التحويل.</li>" : ""}</ol>`
+      ${hasBank ? `<ol class="steps"><li>حوّل المبلغ ${fmt(total)} على الحساب أو برقم الهاتف.</li><li>ارفق صورة التحويل هنا.</li><li>أرسل الطلب على الرقم <span dir="ltr" style="white-space:nowrap;font-weight:700">${prettyN(num)}</span>.</li></ol>
+      <label class="rcpt" id="rcptBox"><input type="file" accept="image/*" id="rcpt" hidden><span id="rcptTxt">📎 ارفق صورة التحويل</span><img id="rcptImg" alt="" hidden></label>
+      <a class="sendwa off" id="sendWa" aria-disabled="true" href="${wa}?text=${ORDER_T.replace(encodeURIComponent("(بأرسل لكم إيصال التحويل بعد الدفع)"), encodeURIComponent("(تم التحويل ✅ صورة الإيصال مرفقة)"))}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg>أرسل الطلب على الواتساب</a>
+      <p class="lockn" id="lockNote">ارفق صورة التحويل أولاً عشان يتفعّل زر الإرسال</p>
+      <div class="sent" id="sentNote" hidden>✓ تم فتح الواتساب. ارفق صورة التحويل في المحادثة (📎 أو لصق) واضغط إرسال.</div>` : `<ol class="steps"><li>أرسل الطلب بالزر الأخضر فوق.</li><li>انتظر رسالتنا ببيانات الحساب.</li><li>حوّل المبلغ ${fmt(total)} وأرسل صورة الإيصال على <a href="${wa}" target="_blank" rel="noopener" dir="ltr" style="white-space:nowrap;color:var(--grl);font-weight:700">${prettyN(num)}</a>.</li></ol>`}`
     : `<h3 style="font-size:20px">الدفع عند الاستلام</h3>
       <div class="paybox"><p style="margin:0">${how === "توصيل" ? "ادفع المبلغ نقداً لما يوصلك الطلب." : "ادفع المبلغ في المحل لما تستلم طلبك."} نتواصل معك على الواتساب لتأكيد الطلب${how === "توصيل" ? " وموعد التوصيل" : " وموعد الاستلام"}.</p></div>`}
     <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="add" data-dclose style="flex:1">رجوع للمتجر</button><button class="btn o" data-dnew style="flex:1;border-radius:12px">طلب جديد (إفراغ السلة)</button></div>
@@ -823,8 +831,19 @@ function showDone(num){
 const num_ = v => { const n = Number(v); return isFinite(n) && n >= 0 ? n : 0; };
 function closeDone(){ $("done").classList.remove("on"); shade.classList.toggle("on", $("drawer").classList.contains("on") || $("modal").classList.contains("on")); }
 for (const id of ["wa","wa2"]) $(id).addEventListener("click", () => { if ($(id).getAttribute("aria-disabled") === "true") return; renderCart(); showDone(id === "wa" ? waNum() : waNum2()); });
+$("done").addEventListener("change", e => {
+  if (e.target.id !== "rcpt") return;
+  const f = e.target.files && e.target.files[0]; if (!f || !/^image\//.test(f.type)) return;
+  const u = URL.createObjectURL(f), im = $("rcptImg");
+  im.onload = () => { try { const c = document.createElement("canvas"), k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => { RCPT = b; }, "image/png"); } catch (_) {} };
+  im.src = u; im.hidden = false; $("rcptTxt").textContent = "✓ تم إرفاق صورة التحويل (اضغط للتغيير)"; $("rcptBox").classList.add("ok");
+  const b = $("sendWa"); b.setAttribute("aria-disabled", "false"); b.classList.remove("off"); $("lockNote").hidden = true;
+});
 $("done").addEventListener("click", e => {
-  if (e.target.closest("#sendWa")) { setTimeout(() => { const n = $("sentNote"); if (n) n.hidden = false; const b = $("sendWa"); if (b) b.style.animation = "none"; }, 500); return; }
+  const sw = e.target.closest("#sendWa");
+  if (sw && sw.getAttribute("aria-disabled") === "true") { e.preventDefault(); const n = $("lockNote"); if (n) { n.classList.add("hey"); setTimeout(() => n.classList.remove("hey"), 600); } return; }
+  if (sw && RCPT && window.ClipboardItem && navigator.clipboard?.write) navigator.clipboard.write([new ClipboardItem({"image/png": RCPT})]).catch(() => {});
+  if (sw) { setTimeout(() => { const n = $("sentNote"); if (n) n.hidden = false; const b = $("sendWa"); if (b) b.style.animation = "none"; }, 500); return; }
   const c = e.target.closest("[data-copy]");
   if (c) { navigator.clipboard?.writeText(c.dataset.copy).then(() => { c.textContent = "تم النسخ"; }, () => { c.textContent = "انسخه يدوياً"; }); return; }
   if (e.target.closest("[data-dclose]")) closeDone();
