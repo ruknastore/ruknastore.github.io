@@ -614,13 +614,14 @@ const fmt = v => num(v).toFixed(3) + " ر.ع";
 const icon = c => { const x = catOf(c); return x && ICON[x.i] && x.i !== "all" ? ICON[x.i] : ICON.all; };
 const okId = s => typeof s === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(s);
 const SP_C = 5, SP_R = 4;
-const src = x => okId(x.img) || (typeof x.im === "string" && /^\d{1,3}:\d{1,2}$/.test(x.im));
+const src = x => okId(x.img) || (typeof x.imf === "string" && /^[A-Za-z0-9_]{1,40}$/.test(x.imf)) || (typeof x.im === "string" && /^\d{1,3}:\d{1,2}$/.test(x.im));
 const imgHtml = x => {
   let h = "";
   if (typeof x.im === "string" && /^\d{1,3}:\d{1,2}$/.test(x.im)) {
     const [sh, i] = x.im.split(":").map(Number), c = i % SP_C, r = Math.floor(i / SP_C);
     h = `<i class="ph" style="background-image:url(sp/s${sh}.webp);background-position:${c*100/(SP_C-1)}% ${r*100/(SP_R-1)}%"></i>`;
   }
+  if (typeof x.imf === "string" && /^[A-Za-z0-9_]{1,40}$/.test(x.imf)) h += `<img src="img/${x.imf}.webp" alt="" loading="lazy" onerror="this.remove()">`;
   if (okId(x.img)) h += `<img src="/_blob/${x.img}" alt="" loading="lazy" onerror="this.remove()">`;
   return h;
 };
