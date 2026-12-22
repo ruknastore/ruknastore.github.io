@@ -45,6 +45,9 @@ button{cursor:pointer}
 .msug{position:relative;background:#f4faf6;border:1px solid #cfe9d9;border-radius:14px;padding:12px}
 .pairs{border:1px dashed #cfe9d9;background:#f8fcf9;border-radius:12px;padding:12px;display:grid;gap:8px}.pairs .chp{display:inline-flex;align-items:center;gap:6px;background:#e9f6ee;border-radius:99px;padding:4px 10px;margin:2px;font-weight:700;font-size:13px}
 .pairs .chp button{border:0;background:none;font-size:18px;cursor:pointer;color:#b3261e}.pairs .res button{display:block;width:100%;text-align:start;border:0;border-bottom:1px solid #eee;background:#fff;padding:8px;cursor:pointer;font:inherit}
+.fxb{min-width:44px;padding:4px 8px;filter:grayscale(1);opacity:.55}.fxb.on{filter:none;opacity:1;background:#fff4d6;border-color:#e0a800}
+.fxr{border-inline-start:4px solid #e0a800}.fxr .th{width:52px;height:52px}
+.selbar[hidden],.ainfo[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -471,7 +474,7 @@ button.wa{border:0;width:100%;cursor:pointer;font-family:inherit}
     <div class="ainfo" id="admStatus">جاري الاتصال بقاعدة البيانات…</div>
     <div id="tabProd">
       <div class="acts" style="margin-bottom:12px"><button class="btn g" id="newP">+ منتج جديد</button><input id="aq" type="search" placeholder="ابحث في المنتجات…" aria-label="بحث في المنتجات" style="flex:1 1 220px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)"><select id="af" aria-label="تصفية" style="padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)"><option value="">كل المنتجات</option><option value="on">المعروضة</option><option value="off">المخفية</option></select><select id="ac" aria-label="الصنف" style="padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)"></select></div>
-      <div class="selbar" id="selBar" hidden><b><span id="selN">0</span> محدد</b><button class="btn o" id="selHide">إخفاء من المتجر</button><button class="btn g" id="selShow">إظهار في المتجر</button><button class="btn o" id="selClear">إلغاء التحديد</button></div>
+      <div class="selbar" id="selBar" hidden><b><span id="selN">0</span> محدد</b><button class="btn o" id="selHide">إخفاء من المتجر</button><button class="btn g" id="selShow">إظهار في المتجر</button><button class="btn o" id="selFix">🔖 للتعديل</button><button class="btn o" id="selClear">إلغاء التحديد</button></div>
       <div class="acts" style="margin-bottom:8px"><button class="btn o" id="selAll" style="min-height:40px;padding:4px 14px">تحديد كل النتائج</button></div>
       <div id="editor"></div>
       <div class="alist" id="alist"></div>
@@ -503,7 +506,7 @@ button.wa{border:0;width:100%;cursor:pointer;font-family:inherit}
       <div class="alist" id="oList"></div>
     </div>
     <div id="tabRev" hidden>
-      <div class="ainfo" style="background:#fdecea;color:#7a1d17">هذي منتجات من ملف الإكسل فيها مشكلة، وهي مخفية عن الزباين لين تراجعها. عدّل الاسم أو السعر أو الصنف واضغط «اعتماد» عشان يظهر المنتج في المتجر.</div>
+      <div class="ainfo" id="xlNote" style="background:#fdecea;color:#7a1d17">هذي منتجات من ملف الإكسل فيها مشكلة، وهي مخفية عن الزباين لين تراجعها. عدّل الاسم أو السعر أو الصنف واضغط «اعتماد» عشان يظهر المنتج في المتجر.</div>
       <div class="acts" style="margin-bottom:12px"><button class="btn g" id="bulkOk"></button></div>
       <div class="alist" id="rlist"></div>
     </div>
@@ -937,7 +940,7 @@ function renderAdmin(){
   const list = all.slice(0, admShown);
   admList = all;
   $("selBar").hidden = !sel.size; $("selN").textContent = sel.size;
-  $("alist").innerHTML = list.map(x => { const rv = x.issue && x.issue.length; return `<div class="ar${x.hidden?" off":""}"><input type="checkbox" class="sel" data-sel="${esc(x.id)}" ${sel.has(x.id)?"checked":""} aria-label="تحديد ${esc(x.n)}"><div class="th">${src(x)?imgHtml(x):icon(x.c)}</div><div class="nm">${esc(x.n)}<small>${x.g?`🔗 ${esc(x.g)} · ${esc(x.vl||"")} · `:""}${fmt(x.p)} · ${esc((catOf(x.c)||{l:"بدون صنف"}).l)}</small></div>${rv ? '<span class="hid" style="background:#fdecea;color:#b3261e">يحتاج مراجعة</span>' : `<button class="tog" role="switch" aria-checked="${!x.hidden}" data-tog="${esc(x.id)}" title="${x.hidden?"مخفي عن الزبائن":"معروض للزبائن"}"><i></i><span>${x.hidden?"مخفي":"معروض"}</span></button>`}<button class="btn o" data-edit="${esc(x.id)}">تعديل</button></div>`; }).join("") + (all.length > admShown ? `<button class="btn more" id="admMore">عرض المزيد (${all.length - admShown})</button>` : "");
+  $("alist").innerHTML = list.map(x => { const rv = x.issue && x.issue.length; return `<div class="ar${x.hidden?" off":""}"><input type="checkbox" class="sel" data-sel="${esc(x.id)}" ${sel.has(x.id)?"checked":""} aria-label="تحديد ${esc(x.n)}"><div class="th">${src(x)?imgHtml(x):icon(x.c)}</div><div class="nm">${esc(x.n)}<small>${x.g?`🔗 ${esc(x.g)} · ${esc(x.vl||"")} · `:""}${fmt(x.p)} · ${esc((catOf(x.c)||{l:"بدون صنف"}).l)}</small></div>${rv ? '<span class="hid" style="background:#fdecea;color:#b3261e">يحتاج مراجعة</span>' : `<button class="tog" role="switch" aria-checked="${!x.hidden}" data-tog="${esc(x.id)}" title="${x.hidden?"مخفي عن الزبائن":"معروض للزبائن"}"><i></i><span>${x.hidden?"مخفي":"معروض"}</span></button>`}<button class="btn o fxb${fxOn(x)?" on":""}" data-fx="${esc(x.id)}" title="${fxOn(x)?"معلّم للتعديل":"علّمه للتعديل"}" aria-pressed="${fxOn(x)}">🔖</button><button class="btn o" data-edit="${esc(x.id)}">تعديل</button></div>`; }).join("") + (all.length > admShown ? `<button class="btn more" id="admMore">عرض المزيد (${all.length - admShown})</button>` : "");
 }
 function openEditor(x){
   editing = x ? {...x} : {id:"", n:"", d:"", p:"", c:(CATL[0]||{}).k||"", t:"", o:(Math.max(0,...ALL.map(a=>num(a.o)))+1), hidden:false, img:""};
@@ -965,11 +968,14 @@ function openEditor(x){
     </div>
     <div class="photo"><div class="pv" id="ePv"></div><div class="acts">${assets?`<label class="btn o" style="display:inline-flex;align-items:center;cursor:pointer">رفع صورة<input id="eFile" type="file" accept="image/*" hidden></label>`:'<span class="note">رفع الصور متاح لمالك المتجر فقط</span>'}<button type="button" class="btn o" id="eNoImg">بدون صورة</button></div></div>
     <label class="chk"><input id="eH" type="checkbox"> إخفاء المنتج من المتجر</label>
+    <label class="chk"><input id="eFx" type="checkbox"> 🔖 علّمه للتعديل (يظهر في «تحتاج مراجعة» عشان تتذكره)</label>
+    <label id="eFxL">ملاحظة لنفسك (اختياري)<input id="eFxN" maxlength="150" placeholder="مثال: أغيّر الصورة، أتأكد من السعر"></label>
     <div class="acts"><button class="btn g" type="submit" id="eSave">حفظ</button><button type="button" class="btn o" id="eCancel">إلغاء</button>${x?'<button type="button" class="btn r" id="eDel">حذف</button>':""}</div>
   </form>`;
   $("eN").value = editing.n || ""; $("eD").value = editing.d || ""; $("eP").value = editing.p === "" ? "" : num(editing.p);
   $("eC").value = catOf(editing.c) ? editing.c : (CATL[0]||{}).k || ""; $("eT").value = editing.t || ""; $("eO").value = num(editing.o); $("eG").value = editing.g || ""; $("eVL").value = editing.vl || ""; $("eH").checked = !!editing.hidden && !(editing.issue && editing.issue.length) || !!editing.off;
   drawPv();
+  $("eFx").checked = fxOn(editing); $("eFxN").value = fxOn(editing) && editing.fx !== "🔖" ? editing.fx : ""; $("eFxL").hidden = !$("eFx").checked; $("eFx").onchange = () => { $("eFxL").hidden = !$("eFx").checked; if ($("eFx").checked) $("eFxN").focus(); };
   editPr = Array.isArray(editing.pr) ? editing.pr.filter(id => byId(id)) : []; $("ePN").value = editing.pn || "";
   const drawPr = () => {
     $("prChips").innerHTML = editPr.length ? editPr.map(id => `<span class="chp">${esc(nm(byId(id)))}${byId(id).hidden ? " (مخفي)" : ""}<button type="button" data-prx="${esc(id)}" aria-label="إزالة">×</button></span>`).join("") : '<small style="color:var(--mute)">ما فيه منتجات مختارة.</small>';
@@ -1021,7 +1027,7 @@ function shrink(file, max){
 async function saveProduct(e){
   e.preventDefault(); if (!db) return setStatus("لا يوجد اتصال بقاعدة البيانات.");
   const id = editing.id || ("p" + Date.now().toString(36));
-  const data = {n:$("eN").value.trim(), d:$("eD").value.trim(), p:num($("eP").value), c:$("eC").value, t:$("eT").value.trim(), o:num($("eO").value), hidden:$("eH").checked, img:editImg || "", issue:[], g:$("eG").value.trim(), vl:$("eVL").value.trim(), pr:editPr.slice(0, 6), pn:$("ePN").value.trim().slice(0, 200)};
+  const data = {n:$("eN").value.trim(), d:$("eD").value.trim(), p:num($("eP").value), c:$("eC").value, t:$("eT").value.trim(), o:num($("eO").value), hidden:$("eH").checked, img:editImg || "", issue:[], g:$("eG").value.trim(), vl:$("eVL").value.trim(), pr:editPr.slice(0, 6), pn:$("ePN").value.trim().slice(0, 200), fx:$("eFx").checked ? ($("eFxN").value.trim().slice(0, 150) || "🔖") : ""};
   if (!data.n) return;
   $("eSave").disabled = true;
   try { await db.doc("items/" + id).set(data); toast("تم حفظ المنتج"); $("editor").innerHTML = ""; editing = null; }
@@ -1034,9 +1040,21 @@ async function delProduct(){
 }
 const needs = () => ALL.filter(x => Array.isArray(x.issue) && x.issue.length).sort((a,b) => num(a.o) - num(b.o));
 const onlyCat = x => x.sug && x.issue.every(i => i.startsWith("بدون صنف"));
+const fxOn = x => typeof x.fx === "string" && x.fx !== "";
+async function setFix(ids, on, note){
+  if (!db) return 0; let done = 0;
+  for (const id of ids) {
+    const x = byId(id); if (!x) continue;
+    try { await db.doc("items/" + id).set(docOf(x, {fx: on ? (note || x.fx || "🔖") : ""})); done++; }
+    catch(err) { setStatus("تعذّر الحفظ: " + (err && err.message || "")); toast("تعذّر الحفظ", true); break; }
+    if (ids.length > 1) await new Promise(r => setTimeout(r, 120));
+  }
+  return done;
+}
 function renderReview(){
-  const list = needs();
-  $("revN").textContent = list.length || ""; $("revN").hidden = !list.length;
+  const list = needs(), fxl = ALL.filter(fxOn).sort((a,b) => num(a.o) - num(b.o)), tot = list.length + fxl.length;
+  $("revN").textContent = tot || ""; $("revN").hidden = !tot;
+  $("xlNote").hidden = !list.length;
   const bulk = list.filter(onlyCat);
   $("bulkOk").hidden = !bulk.length;
   $("bulkOk").textContent = `اعتماد كل المنتجات بالصنف المقترح (${bulk.length})`;
@@ -1045,9 +1063,10 @@ function renderReview(){
     <div class="chips">${x.issue.map(i => `<span>${esc(i)}</span>`).join("")}${x.sug && !x.c ? `<span class="s">مقترح: ${esc((catOf(x.sug)||{l:""}).l)}</span>` : ""}</div>
     <div class="f"><input data-k="n" value="${esc(x.n)}" aria-label="اسم المنتج"><input data-k="p" type="number" step="0.001" min="0" inputmode="decimal" value="${num(x.p)}" aria-label="السعر"><select data-k="c" aria-label="الصنف">${opts(x.c || x.sug || "")}</select></div>
     <div class="acts"><button class="btn g" data-rv="ok">اعتماد وإظهار</button><button class="btn o" data-rv="edit">تعديل كامل</button><button class="btn o" data-rv="del">حذف</button></div></div>`).join("") + (list.length > revShown ? `<button class="btn more" id="revMore">عرض المزيد (${list.length - revShown})</button>` : "")
-    : `<p class="empty">ما فيه منتجات تحتاج مراجعة 👍</p>`;
+    : (fxl.length ? "" : `<p class="empty">ما فيه منتجات تحتاج مراجعة 👍</p>`);
+  $("rlist").insertAdjacentHTML("afterbegin", fxl.length ? `<h4 style="margin:4px 0 8px;font-size:17px">🔖 منتجات علّمتها للتعديل (${fxl.length})</h4>` + fxl.map(x => `<div class="rr fxr"><div class="ar" style="border:0;padding:0"><div class="th">${src(x)?imgHtml(x):icon(x.c)}</div><div class="nm">${esc(x.g ? nm(x) : x.n)}<small>${fmt(x.p)} · ${x.hidden ? "مخفي" : "معروض"}</small></div></div>${x.fx !== "🔖" ? `<p style="margin:6px 0;font-weight:700;color:#8a5a00">📝 ${esc(x.fx)}</p>` : ""}<div class="acts"><button class="btn g" data-fxe="${esc(x.id)}">تعديل</button><button class="btn o" data-fxd="${esc(x.id)}">✓ خلصت، شيله من القائمة</button></div></div>`).join("") + (list.length ? `<h4 style="margin:16px 0 8px;font-size:17px">منتجات فيها أخطاء من الملف</h4>` : "") : "");
 }
-function docOf(x, over){ const d = {n:x.n, d:x.d||"", p:num(x.p), c:x.c||"", t:x.t||"", o:num(x.o), hidden:!!x.hidden, img:okId(x.img)?x.img:"", issue:Array.isArray(x.issue)?x.issue:[], g:x.g||"", vl:x.vl||""}; if (x.sug) d.sug = x.sug; if (x.off) d.off = 1; if (Array.isArray(x.pr) && x.pr.length) { d.pr = x.pr; d.pn = x.pn || ""; } return {...d, ...over}; }
+function docOf(x, over){ const d = {n:x.n, d:x.d||"", p:num(x.p), c:x.c||"", t:x.t||"", o:num(x.o), hidden:!!x.hidden, img:okId(x.img)?x.img:"", issue:Array.isArray(x.issue)?x.issue:[], g:x.g||"", vl:x.vl||""}; if (x.sug) d.sug = x.sug; if (x.off) d.off = 1; if (Array.isArray(x.pr) && x.pr.length) { d.pr = x.pr; d.pn = x.pn || ""; } if (x.fx) d.fx = String(x.fx); return {...d, ...over}; }
 async function reviewAction(b){
   const row = b.closest("[data-rid]"), x = byId(row.dataset.rid); if (!x || !db) return;
   const v = k => row.querySelector(`[data-k=${k}]`).value;
@@ -1296,6 +1315,10 @@ for (const [bid, h] of [["selHide", true], ["selShow", false]]) $(bid).onclick =
   toast(h ? `تم إخفاء ${n} منتج` : `تم إظهار ${n} منتج`);
   setStatus(h ? `تم إخفاء ${n} منتج عن الزبائن.` : `تم إظهار ${n} منتج. المنتجات اللي تحتاج مراجعة ما تنعرض إلا بعد اعتمادها.`);
 };
+$("selFix").onclick = async () => {
+  const ids = [...sel]; const b = $("selFix"); b.disabled = true; setStatus(`جاري تعليم ${ids.length} منتج…`);
+  const n = await setFix(ids, true); b.disabled = false; sel.clear(); renderAdmin(); toast(`تم تعليم ${n} منتج للتعديل`); setStatus(`تم. تلقاهم في «تحتاج مراجعة».`);
+};
 $("af").addEventListener("change", () => { admShown = 60; renderAdmin(); });
 $("ac").addEventListener("change", () => { admShown = 60; renderAdmin(); });
 
@@ -1313,6 +1336,9 @@ document.addEventListener("click", e => {
   else if (t.closest("[data-v]")) { const b = t.closest("[data-v]"); selV[b.dataset.gk] = b.dataset.v; const el = b.closest(".p"), g = GRID.find(g => g.k === b.dataset.gk); if (el && g) el.innerHTML = cardIn(g); }
   else if (t.closest("[data-mv]")) { const b = t.closest("[data-mv]"); selV[b.dataset.gk] = b.dataset.mv; openModal(b.dataset.mv, true); updateCards(); }
   else if (t.closest("[data-rv]")) reviewAction(t.closest("[data-rv]"));
+  else if (t.closest("[data-fx]")) { const b = t.closest("[data-fx]"), x = byId(b.dataset.fx); if (x) { b.disabled = true; setFix([x.id], !fxOn(x)).then(n => { b.disabled = false; if (n) toast(fxOn(x) ? "شلته من قائمة التعديل" : "🔖 انضاف لقائمة «تحتاج مراجعة»"); }); } }
+  else if (t.closest("[data-fxe]")) { const x = byId(t.closest("[data-fxe]").dataset.fxe); if (x) { document.querySelector('[data-tab=prod]').click(); openEditor(x); } }
+  else if (t.closest("[data-fxd]")) { const b = t.closest("[data-fxd]"); b.disabled = true; setFix([b.dataset.fxd], false).then(n => { if (n) toast("تم ✓"); else b.disabled = false; }); }
   else if (t.id === "revMore") { revShown += 40; renderReview(); }
   else if (t.id === "admMore") { admShown += 60; renderAdmin(); }
   else if (o) openModal(o.dataset.o);
