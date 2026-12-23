@@ -48,6 +48,14 @@ button{cursor:pointer}
 .fxb{min-width:44px;padding:4px 8px;filter:grayscale(1);opacity:.55}.fxb.on{filter:none;opacity:1;background:#fff4d6;border-color:#e0a800}
 .fxr{border-inline-start:4px solid #e0a800}.fxr .th{width:52px;height:52px}
 .selbar[hidden],.ainfo[hidden]{display:none}
+.lb{position:fixed;inset:0;z-index:90;background:rgba(20,12,6,.86);display:grid;place-items:center;padding:14px;animation:lbIn .2s ease}
+.lb[hidden]{display:none}@keyframes lbIn{from{opacity:0}}
+.lbw{position:relative;width:min(100%,860px);background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 20px 60px #000a}
+.lbw .x{position:absolute;top:10px;inset-inline-end:10px;z-index:3;width:42px;height:42px;border-radius:50%;border:0;background:#fffe;font-size:28px;line-height:1;cursor:pointer;box-shadow:0 2px 10px #0003}
+.lbimg{position:relative;width:100%;aspect-ratio:4/3;background:#f4f4f2;display:grid;place-items:center}
+.lbimg img,.lbimg .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.lbimg.none svg{width:40%;height:auto}
+.lbb{padding:14px 16px 16px;display:grid;gap:8px}.lbb b{font-size:18px}.lbb .row{display:flex;gap:10px}.lbb .row>*{flex:1}
+.zm{position:absolute;bottom:10px;inset-inline-start:10px;z-index:2;background:#000a;color:#fff;font-size:13px;font-weight:700;border-radius:99px;padding:4px 12px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -362,6 +370,7 @@ button.wa{border:0;width:100%;cursor:pointer;font-family:inherit}
 <a class="fab" id="fab" href="#" target="_blank" rel="noopener" aria-label="واتساب المحل"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.8 14.1c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1-.4-.1-1-.3-1.7-.6-3-1.3-4.9-4.3-5-4.5-.2-.2-1.2-1.6-1.2-3s.8-2.2 1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.1.1.7-.2 1.4z"/></svg></a>
 <div class="toast" id="toast" role="status"></div>
 <div class="sug" id="sug" role="dialog" aria-label="اقتراح من المتجر" hidden></div>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="صورة المنتج" hidden></div>
 <div class="shade" id="shade"></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="تفاصيل المنتج"></div>
 <div class="modal done" id="done" role="dialog" aria-modal="true" aria-label="الدفع"></div>
@@ -774,7 +783,7 @@ function ctl(x){
 let GRID = [];
 function cardIn(g){
   const x = gSel(g), many = g.vars.length > 1, d = many ? (x.d || "") : x.d;
-  return `<button class="img" data-o="${esc(x.id)}" aria-label="تفاصيل ${esc(g.t)}">${x.t?`<span class="tag">${esc(x.t)}</span>`:""}${many?`<span class="tag vt">${g.vars.length} أحجام</span>`:""}${icon(x.c)}${pic(x, g)}</button><div class="b"><h3>${esc(g.t)}</h3>${vchips(g, x, "data-v")}<div class="d">${esc(d)}</div><div class="row"><span class="price">${fmt(x.p)}</span>${ctl(x)}</div></div>`;
+  return `<button class="img" data-lb="${esc(x.id)}" aria-label="صورة ${esc(g.t)}">${x.t?`<span class="tag">${esc(x.t)}</span>`:""}${many?`<span class="tag vt">${g.vars.length} أحجام</span>`:""}${icon(x.c)}${pic(x, g)}</button><div class="b"><h3>${esc(g.t)}</h3>${vchips(g, x, "data-v")}<div class="d">${esc(d)}</div><div class="row"><span class="price">${fmt(x.p)}</span>${ctl(x)}</div></div>`;
 }
 function card(g,i){
   return `<article class="p" data-gk="${esc(g.k)}" style="animation-delay:${Math.min(i,10)*40}ms">${cardIn(g)}</article>`;
@@ -909,10 +918,18 @@ let mg = null;
 function openModal(id, keep){
   const x = byId(id); if (!x) return; mid = id; if (!keep) mq = 1;
   mg = GRID.find(g => g.vars.some(v => v.id === id)) || {k:"i|"+id, t:nm(x), vars:[x]};
-  $("modal").innerHTML = `<button class="x" data-close aria-label="إغلاق">×</button><div class="img">${icon(x.c)}${pic(x, mg)}</div><div class="mb"><h3>${esc(mg.t)}</h3>${vchips(mg, x, "data-mv")}<p style="margin:0;color:var(--mute)">${esc(x.d)}</p>${(() => { const sg = sugOf(x); return sg ? `<div class="msug"><b>💡 يُستخدم معه</b>${sg.note ? `<p>${esc(sg.note)}</p>` : ""}${sugRows(sg.items)}</div>` : ""; })()}<span class="price" style="font-size:24px">${fmt(x.p)}</span><div class="row"><div class="qty"><button data-mq="-1" aria-label="إنقاص">−</button><span id="mqv">${mq}</span><button data-mq="1" aria-label="زيادة">+</button></div><button class="add" data-madd>أضف للسلة</button></div></div>`;
+  $("modal").innerHTML = `<button class="x" data-close aria-label="إغلاق">×</button><div class="img" data-lb="${esc(x.id)}" role="button" tabindex="0" aria-label="تكبير الصورة">${icon(x.c)}${pic(x, mg)}${src(x) || mg.vars.some(v => src(v)) ? '<span class="zm">🔍 اضغط للتكبير</span>' : ""}</div><div class="mb"><h3>${esc(mg.t)}</h3>${vchips(mg, x, "data-mv")}<p style="margin:0;color:var(--mute)">${esc(x.d)}</p>${(() => { const sg = sugOf(x); return sg ? `<div class="msug"><b>💡 يُستخدم معه</b>${sg.note ? `<p>${esc(sg.note)}</p>` : ""}${sugRows(sg.items)}</div>` : ""; })()}<span class="price" style="font-size:24px">${fmt(x.p)}</span><div class="row"><div class="qty"><button data-mq="-1" aria-label="إنقاص">−</button><span id="mqv">${mq}</span><button data-mq="1" aria-label="زيادة">+</button></div><button class="add" data-madd>أضف للسلة</button></div></div>`;
   $("modal").classList.add("on"); shade.classList.add("on");
   $("modal").querySelector("[data-madd]").focus();
 }
+function openLb(id){
+  const x = byId(id); if (!x) return;
+  const g = GRID.find(g => g.vars.some(v => v.id === id)) || {k:"i|"+id, t:nm(x), vars:[x]};
+  const has = src(x) || g.vars.some(v => src(v));
+  $("lb").innerHTML = `<div class="lbw"><button class="x" data-lbx aria-label="إغلاق">×</button><div class="lbimg${has ? "" : " none"}">${has ? pic(x, g) : icon(x.c)}</div><div class="lbb"><b>${esc(g.t)}${x.vl && g.vars.length > 1 ? ` <small style="color:var(--mute);font-weight:700">(${esc(x.vl)})</small>` : ""}</b><span class="price">${fmt(x.p)}</span><div class="row"><button class="btn o" data-lbd="${esc(x.id)}">التفاصيل</button><button class="add" data-lba="${esc(x.id)}">أضف للسلة</button></div></div></div>`;
+  $("lb").hidden = false; document.body.style.overflow = "hidden"; $("lb").querySelector("[data-lbx]").focus();
+}
+function closeLb(){ $("lb").hidden = true; document.body.style.overflow = ""; }
 function closeModal(){ $("modal").classList.remove("on"); shade.classList.toggle("on", $("drawer").classList.contains("on")); }
 
 /* ---------- settings (owner) ---------- */
@@ -1328,6 +1345,10 @@ document.addEventListener("click", e => {
   const sa = t.closest("[data-sa]");
   if (sa) { if (!sa.disabled) { add(sa.dataset.sa, 1, true); sa.disabled = true; sa.textContent = "✓ في السلة"; const el = $("sug"); if (!el.hidden && !el.querySelector("[data-sa]:not([disabled])")) setTimeout(closeSug, 900); } return; }
   if (t.closest("[data-sx]")) { closeSug(); return; }
+  if (t.closest("[data-lbx]") || t.id === "lb") { closeLb(); return; }
+  if (t.closest("[data-lbd]")) { const id = t.closest("[data-lbd]").dataset.lbd; closeLb(); openModal(id); return; }
+  if (t.closest("[data-lba]")) { const id = t.closest("[data-lba]").dataset.lba; closeLb(); add(id, 1); return; }
+  if (t.closest("[data-lb]")) { openLb(t.closest("[data-lb]").dataset.lb); return; }
   if (t.closest("#sug [data-o]")) closeSug();
   if (a) add(a.dataset.a, 1);
   else if (m) { const k = m.dataset.m; cart[k] = (cart[k]||0) - 1; if (cart[k] <= 0) delete cart[k]; changed(); }
@@ -1355,7 +1376,7 @@ document.querySelectorAll("input[name=how],input[name=pay]").forEach(r => r.addE
 $("openCart").onclick = () => { closeSug(); openDrawer(true); };
 $("close").onclick = () => openDrawer(false);
 shade.onclick = () => { closeModal(); closeDone(); openDrawer(false); };
-document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("sug").hidden) closeSug(); else if ($("adm").classList.contains("on")) openAdmin(false); else { closeModal(); closeDone(); openDrawer(false); } } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("lb").hidden) closeLb(); else if (!$("sug").hidden) closeSug(); else if ($("adm").classList.contains("on")) openAdmin(false); else { closeModal(); closeDone(); openDrawer(false); } } });
 addEventListener("scroll", () => $("hdr").classList.toggle("sh", scrollY > 10), {passive:true});
 addEventListener("claude:export", e => e.detail.setRows("#grid", visible().map(x => ({"المنتج":x.n,"القسم":(catOf(x.c)||{l:""}).l,"الوصف":x.d,"السعر":fmt(x.p)}))));
 
