@@ -444,7 +444,7 @@ button.wa{border:0;width:100%;cursor:pointer;font-family:inherit}
 .fg .chk input{width:22px;height:22px}
 .photo{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .photo .pv{width:96px;height:96px;border-radius:12px;background:var(--br2);display:grid;place-items:center;overflow:hidden}
-.photo .pv img{width:100%;height:100%;object-fit:cover}.photo .pv svg{width:60%}
+.photo .pv{position:relative}.pv[data-has="1"]{cursor:zoom-in}.pvi,.pvi img,.pvi .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.pvz{position:absolute;bottom:4px;inset-inline-start:4px;background:#000a;border-radius:99px;font-size:13px;padding:2px 6px;z-index:2}.photo .pv svg{width:60%}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
 .kpis div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
@@ -641,9 +641,9 @@ const fmt = v => num(v).toFixed(3) + " ر.ع";
 const icon = c => { const x = catOf(c); return x && ICON[x.i] && x.i !== "all" ? ICON[x.i] : ICON.all; };
 const okId = s => typeof s === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(s);
 const SP_C = 5, SP_R = 4;
-const src = x => okId(x.img) || (typeof x.imf === "string" && /^[A-Za-z0-9_]{1,40}$/.test(x.imf)) || (typeof x.im === "string" && /^\d{1,3}:\d{1,2}$/.test(x.im));
+const src = x => !x.np && (okId(x.img) || (typeof x.imf === "string" && /^[A-Za-z0-9_]{1,40}$/.test(x.imf)) || (typeof x.im === "string" && /^\d{1,3}:\d{1,2}$/.test(x.im)));
 const imgHtml = x => {
-  let h = "";
+  let h = ""; if (x.np) return h;
   if (typeof x.im === "string" && /^\d{1,3}:\d{1,2}$/.test(x.im)) {
     const [sh, i] = x.im.split(":").map(Number), c = i % SP_C, r = Math.floor(i / SP_C);
     h = `<i class="ph" style="background-image:url(sp/s${sh}.webp);background-position:${c*100/(SP_C-1)}% ${r*100/(SP_R-1)}%"></i>`;
@@ -929,11 +929,15 @@ function openLb(id){
   $("lb").innerHTML = `<div class="lbw"><button class="x" data-lbx aria-label="إغلاق">×</button><div class="lbimg${has ? "" : " none"}">${has ? pic(x, g) : icon(x.c)}</div><div class="lbb"><b>${esc(g.t)}${x.vl && g.vars.length > 1 ? ` <small style="color:var(--mute);font-weight:700">(${esc(x.vl)})</small>` : ""}</b><span class="price">${fmt(x.p)}</span><div class="row"><button class="btn o" data-lbd="${esc(x.id)}">التفاصيل</button><button class="add" data-lba="${esc(x.id)}">أضف للسلة</button></div></div></div>`;
   $("lb").hidden = false; document.body.style.overflow = "hidden"; $("lb").querySelector("[data-lbx]").focus();
 }
+function openLbHtml(h, title){
+  $("lb").innerHTML = `<div class="lbw"><button class="x" data-lbx aria-label="إغلاق">×</button><div class="lbimg">${h}</div>${title ? `<div class="lbb"><b>${esc(title)}</b></div>` : ""}</div>`;
+  $("lb").hidden = false; $("lb").querySelector("[data-lbx]").focus();
+}
 function closeLb(){ $("lb").hidden = true; document.body.style.overflow = ""; }
 function closeModal(){ $("modal").classList.remove("on"); shade.classList.toggle("on", $("drawer").classList.contains("on")); }
 
 /* ---------- settings (owner) ---------- */
-let editing = null, editImg = null, delArm = false, editPr = [];
+let editing = null, editImg = null, editNo = false, delArm = false, editPr = [];
 function setStatus(t){ $("admStatus").textContent = t; }
 let admShown = 60, revShown = 40, admList = [];
 const sel = new Set();
@@ -961,7 +965,7 @@ function renderAdmin(){
 }
 function openEditor(x){
   editing = x ? {...x} : {id:"", n:"", d:"", p:"", c:(CATL[0]||{}).k||"", t:"", o:(Math.max(0,...ALL.map(a=>num(a.o)))+1), hidden:false, img:""};
-  editImg = okId(editing.img) ? editing.img : "";
+  editImg = okId(editing.img) ? editing.img : ""; editNo = !!editing.np;
   delArm = false;
   $("editor").innerHTML = `<form class="fg" id="pForm" style="margin-bottom:16px">
     <h3 style="font-size:20px">${x ? "تعديل المنتج" : "منتج جديد"}</h3>
@@ -1010,7 +1014,8 @@ function openEditor(x){
   };
   gi(); $("eG").oninput = gi;
   $("eC").onchange = () => { drawPv(); gi(); };
-  $("eNoImg").onclick = () => { editImg = ""; drawPv(); };
+  $("eNoImg").onclick = () => { editImg = ""; editNo = true; drawPv(); };
+  $("ePv").onclick = () => { const h = $("ePv").dataset.has === "1" ? $("ePv").querySelector(".pvi").innerHTML : ""; if (h) openLbHtml(h, $("eN").value); };
   $("eCancel").onclick = () => { $("editor").innerHTML = ""; editing = null; };
   if ($("eFile")) $("eFile").onchange = upload;
   if ($("eDel")) $("eDel").onclick = delProduct;
@@ -1018,14 +1023,19 @@ function openEditor(x){
   $("editor").scrollIntoView({behavior:"smooth", block:"start"});
   $("eN").focus();
 }
-function drawPv(){ $("ePv").innerHTML = editImg ? `<img src="/_blob/${editImg}" alt="">` : icon($("eC").value); }
+function drawPv(){
+  const h = editNo ? "" : imgHtml({im: editing && editing.im, imf: editing && editing.imf, img: editImg, np: 0});
+  $("ePv").dataset.has = h ? "1" : "0";
+  $("ePv").innerHTML = h ? `<div class="pvi">${h}</div><span class="pvz">🔍</span>` : icon($("eC").value);
+  $("ePv").title = h ? "اضغط لتكبير الصورة" : "";
+}
 async function upload(e){
   const f = e.target.files[0]; if (!f || !assets) return;
   setStatus("جاري رفع الصورة…");
   try {
     const blob = await shrink(f);
     const r = await assets.upload(blob);
-    editImg = r.id; drawPv(); setStatus("تم رفع الصورة. اضغط حفظ لتثبيتها على المنتج.");
+    editImg = r.id; editNo = false; drawPv(); setStatus("تم رفع الصورة. اضغط حفظ لتثبيتها على المنتج.");
   } catch(err) { setStatus("تعذّر رفع الصورة: " + (err && err.message || "")); }
 }
 function shrink(file, max){
@@ -1044,7 +1054,7 @@ function shrink(file, max){
 async function saveProduct(e){
   e.preventDefault(); if (!db) return setStatus("لا يوجد اتصال بقاعدة البيانات.");
   const id = editing.id || ("p" + Date.now().toString(36));
-  const data = {n:$("eN").value.trim(), d:$("eD").value.trim(), p:num($("eP").value), c:$("eC").value, t:$("eT").value.trim(), o:num($("eO").value), hidden:$("eH").checked, img:editImg || "", issue:[], g:$("eG").value.trim(), vl:$("eVL").value.trim(), pr:editPr.slice(0, 6), pn:$("ePN").value.trim().slice(0, 200), fx:$("eFx").checked ? ($("eFxN").value.trim().slice(0, 150) || "🔖") : ""};
+  const data = {n:$("eN").value.trim(), d:$("eD").value.trim(), p:num($("eP").value), c:$("eC").value, t:$("eT").value.trim(), o:num($("eO").value), hidden:$("eH").checked, img:editImg || "", np:editNo ? 1 : 0, issue:[], g:$("eG").value.trim(), vl:$("eVL").value.trim(), pr:editPr.slice(0, 6), pn:$("ePN").value.trim().slice(0, 200), fx:$("eFx").checked ? ($("eFxN").value.trim().slice(0, 150) || "🔖") : ""};
   if (!data.n) return;
   $("eSave").disabled = true;
   try { await db.doc("items/" + id).set(data); toast("تم حفظ المنتج"); $("editor").innerHTML = ""; editing = null; }
@@ -1083,7 +1093,7 @@ function renderReview(){
     : (fxl.length ? "" : `<p class="empty">ما فيه منتجات تحتاج مراجعة 👍</p>`);
   $("rlist").insertAdjacentHTML("afterbegin", fxl.length ? `<h4 style="margin:4px 0 8px;font-size:17px">🔖 منتجات علّمتها للتعديل (${fxl.length})</h4>` + fxl.map(x => `<div class="rr fxr"><div class="ar" style="border:0;padding:0"><div class="th">${src(x)?imgHtml(x):icon(x.c)}</div><div class="nm">${esc(x.g ? nm(x) : x.n)}<small>${fmt(x.p)} · ${x.hidden ? "مخفي" : "معروض"}</small></div></div>${x.fx !== "🔖" ? `<p style="margin:6px 0;font-weight:700;color:#8a5a00">📝 ${esc(x.fx)}</p>` : ""}<div class="acts"><button class="btn g" data-fxe="${esc(x.id)}">تعديل</button><button class="btn o" data-fxd="${esc(x.id)}">✓ خلصت، شيله من القائمة</button></div></div>`).join("") + (list.length ? `<h4 style="margin:16px 0 8px;font-size:17px">منتجات فيها أخطاء من الملف</h4>` : "") : "");
 }
-function docOf(x, over){ const d = {n:x.n, d:x.d||"", p:num(x.p), c:x.c||"", t:x.t||"", o:num(x.o), hidden:!!x.hidden, img:okId(x.img)?x.img:"", issue:Array.isArray(x.issue)?x.issue:[], g:x.g||"", vl:x.vl||""}; if (x.sug) d.sug = x.sug; if (x.off) d.off = 1; if (Array.isArray(x.pr) && x.pr.length) { d.pr = x.pr; d.pn = x.pn || ""; } if (x.fx) d.fx = String(x.fx); return {...d, ...over}; }
+function docOf(x, over){ const d = {n:x.n, d:x.d||"", p:num(x.p), c:x.c||"", t:x.t||"", o:num(x.o), hidden:!!x.hidden, img:okId(x.img)?x.img:"", issue:Array.isArray(x.issue)?x.issue:[], g:x.g||"", vl:x.vl||""}; if (x.sug) d.sug = x.sug; if (x.off) d.off = 1; if (Array.isArray(x.pr) && x.pr.length) { d.pr = x.pr; d.pn = x.pn || ""; } if (x.fx) d.fx = String(x.fx); if (x.np) d.np = 1; return {...d, ...over}; }
 async function reviewAction(b){
   const row = b.closest("[data-rid]"), x = byId(row.dataset.rid); if (!x || !db) return;
   const v = k => row.querySelector(`[data-k=${k}]`).value;
