@@ -392,18 +392,18 @@ button.wa{border:0;width:100%;cursor:pointer;font-family:inherit}
       <label><input type="radio" name="pay" id="p1" value="الدفع عند الاستلام" checked>عند الاستلام</label>
       <label><input type="radio" name="pay" id="p2" value="تحويل بنكي">تحويل بنكي</label>
     </div>
-    <b style="font-size:14px">بياناتك</b>
-    <input id="cname" placeholder="الاسم *" aria-label="الاسم" autocomplete="name">
-    <input id="cphone" type="tel" inputmode="tel" dir="ltr" placeholder="رقم الهاتف *" aria-label="رقم الهاتف" autocomplete="tel" style="text-align:right">
     <div id="dlv" class="dlv">
+      <b style="font-size:14px">بيانات التوصيل</b>
+      <input id="cname" placeholder="الاسم *" aria-label="الاسم" autocomplete="name">
+      <input id="cphone" type="tel" inputmode="tel" dir="ltr" placeholder="رقم الهاتف *" aria-label="رقم الهاتف" autocomplete="tel" style="text-align:right">
       <input id="carea" placeholder="الولاية / المنطقة *" aria-label="الولاية أو المنطقة">
       <input id="caddr" placeholder="العنوان: الحي، رقم البيت أو علامة مميزة" aria-label="العنوان">
       <button type="button" class="btn o loc" id="cloc">📍 أرسل موقعي الحالي</button><input id="cmap" type="hidden">
       <select id="ctime" aria-label="وقت التوصيل المناسب"><option value="">وقت التوصيل المناسب (أي وقت)</option><option>الصباح</option><option>الظهر</option><option>العصر</option><option>المساء</option></select>
+      <label class="chk" style="font-size:13px"><input type="checkbox" id="cremember" checked> احفظ بياناتي في هذا الجهاز للطلب الجاي</label>
+      <p class="cerr" id="cerr" hidden></p>
     </div>
     <textarea id="cnote" rows="2" placeholder="ملاحظات (اختياري)" aria-label="ملاحظات"></textarea>
-    <label class="chk" style="font-size:13px"><input type="checkbox" id="cremember" checked> احفظ بياناتي في هذا الجهاز للطلب الجاي</label>
-    <p class="cerr" id="cerr" hidden></p>
   </div>
   </div>
   <div class="dfoot">
@@ -827,9 +827,9 @@ function renderCart(){
   let msg = (LOOK.msg || DEF_LOOK.msg) + "\n" + lines.join("\n") + `\n\nالمجموع: ${fmt(total)}\nطريقة الاستلام: ${how}\nطريقة الدفع: ${pay}` + (pay === "تحويل بنكي" ? "\n(بأرسل لكم إيصال التحويل بعد الدفع)" : "");
   const V = i => $(i).value.trim(), dl = how === "توصيل";
   $("dlv").hidden = !dl;
-  msg += "\n\n👤 بيانات الزبون";
-  if (V("cname")) msg += `\nالاسم: ${V("cname")}`;
-  if (V("cphone")) msg += `\nالرقم: ${V("cphone")}`;
+  if (dl) msg += "\n\n👤 بيانات التوصيل";
+  if (dl && V("cname")) msg += `\nالاسم: ${V("cname")}`;
+  if (dl && V("cphone")) msg += `\nالرقم: ${V("cphone")}`;
   if (dl && V("carea")) msg += `\nالمنطقة: ${V("carea")}`;
   if (dl && V("caddr")) msg += `\nالعنوان: ${V("caddr")}`;
   if (dl && V("cmap")) msg += `\nالموقع: ${V("cmap")}`;
@@ -874,9 +874,10 @@ const num_ = v => { const n = Number(v); return isFinite(n) && n >= 0 ? n : 0; }
 function closeDone(){ $("done").classList.remove("on"); shade.classList.toggle("on", $("drawer").classList.contains("on") || $("modal").classList.contains("on")); }
 function custOk(){
   const V = i => $(i).value.trim(), dl = document.querySelector('input[name=how]:checked').value === "توصيل", miss = [];
+  if (!dl) { $("cerr").hidden = true; return true; }
   if (!V("cname")) miss.push(["cname", "الاسم"]);
   if (V("cphone").replace(/\D/g, "").length < 8) miss.push(["cphone", "رقم الهاتف"]);
-  if (dl && !V("carea")) miss.push(["carea", "الولاية / المنطقة"]);
+  if (!V("carea")) miss.push(["carea", "الولاية / المنطقة"]);
   document.querySelectorAll(".form .bad").forEach(e => e.classList.remove("bad"));
   if (!miss.length) { $("cerr").hidden = true; return true; }
   miss.forEach(([i]) => $(i).classList.add("bad"));
@@ -896,7 +897,7 @@ $("cloc").onclick = () => {
     $("cmap").value = `https://maps.google.com/?q=${la},${lo}`; b.disabled = false; b.textContent = "✓ تم إرفاق موقعك (اضغط للتحديث)"; b.classList.add("ok"); renderCart();
   }, () => { b.disabled = false; b.textContent = "📍 أرسل موقعي الحالي"; toast("ما قدرنا نحدد موقعك. اسمح بالموقع أو اكتب العنوان", true); }, {enableHighAccuracy:true, timeout:15000, maximumAge:60000});
 };
-for (const id of ["wa","wa2"]) $(id).addEventListener("click", () => { if ($(id).getAttribute("aria-disabled") === "true") return; if (!custOk()) return; saveCust(); renderCart(); showDone(id === "wa" ? waNum() : waNum2()); });
+for (const id of ["wa","wa2"]) $(id).addEventListener("click", () => { if ($(id).getAttribute("aria-disabled") === "true") return; if (!custOk()) return; if (document.querySelector('input[name=how]:checked').value === "توصيل") saveCust(); renderCart(); showDone(id === "wa" ? waNum() : waNum2()); });
 $("done").addEventListener("change", e => {
   if (e.target.id !== "rcpt") return;
   const f = e.target.files && e.target.files[0]; if (!f || !/^image\//.test(f.type)) return;
