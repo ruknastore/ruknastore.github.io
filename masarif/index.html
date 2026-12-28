@@ -66,6 +66,7 @@ bdi,.n{font-variant-numeric:tabular-nums;white-space:nowrap}
     <div class="cols" id="cols"></div>
   </div></div>
   <main>
+    <div class="syb" id="syb" hidden><span id="syt"></span><button id="syg"></button></div>
     <div class="two">
       <button data-debts="out"><span class="m">ديون عليّ</span><b class="r"><bdi id="dOut"></bdi></b><span class="m" id="cOut"></span></button>
       <button data-debts="in"><span class="m">ديون لي عند الناس</span><b class="g"><bdi id="dIn"></bdi></b><span class="m" id="cIn"></span></button>
@@ -90,6 +91,7 @@ bdi,.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .rank{flex:none;width:34px;height:34px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700}
 .rank.late{background:var(--red);color:var(--bg)}
 .bar{padding:9px 0}.bar p{display:flex;justify-content:space-between;gap:12px}.bar div{height:10px;background:var(--soft);border-radius:5px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:light-dark(#101418,#ffd84a);border-radius:5px}
+.syb{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:12px 0;font-size:15px}.syb button{flex:none;background:light-dark(#101418,#ffd84a);color:light-dark(#fff,#101418)}
 .sv{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:14px 0;text-align:start}.sv .m{display:block}.sv b{font-size:24px}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:30px}.hd h2{margin:0}
 .lim{display:block;width:100%;background:none;border-radius:0;text-align:start;border-bottom:1px solid var(--line);padding:12px 0}.lim p,.lim div{pointer-events:none}.lim .over i{background:var(--red)}
@@ -267,7 +269,7 @@ const save=async({filename,data})=>{const file=new File([data],filename,{type:fi
   if(navigator.canShare?.({files:[file]})&&/iP(hone|ad|od)/.test(navigator.userAgent))return navigator.share({files:[file]});
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
 const api={db:{collection:()=>col},user:{id:async()=>'me'},downloads:{save}};
-window.claude={use:async n=>api[n]||null};
+window.masarifPhone=true;window.claude={use:async n=>api[n]||null};
 addEventListener('storage',e=>e.key===KEY&&fire());
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -310,6 +312,7 @@ function debtRow(d,i){const[t,c]=dueTxt(d),l=left(d),late=l&&d.due&&d.due<today(
 const seg=(id,items,cur)=>$(id).innerHTML=items.map(([v,t])=>`<button type="button" data-v="${esc(v)}" aria-pressed="${v===cur}">${esc(t)}</button>`).join('');
 
 function render(){
+  syncBar();
   const now=curM(),mt=k=>sum(ex.filter(e=>e.date.startsWith(k)),e=>e.amt),T=mt(now),L=mt(shift(now,-1));
   $('hm').textContent=mName(now);$('ht').textContent=fmt(T);
   $('hc').textContent=budget?(T<=budget?`باقي لك ${fmt(budget-T)} من ميزانية ${fmt(budget)}`:`تجاوزت الميزانية بـ ${fmt(T-budget)}`):L?`الشهر الماضي كامل: ${fmt(L)}`:today()<START?'الحساب يبدأ من 1 يناير 2027':'سجل مصاريفك أول بأول ويطلع لك المجموع هنا';
@@ -388,6 +391,12 @@ const step=h=>{const o=h.prev||h.next||{};return(!h.prev?'إضافة ':!h.next?'
 async function put(id,data){const prev=raw[id]?.kind==='del'?null:copy(raw[id]);await write(id,data);hist.push({id,prev,next:copy(data)});if(hist.length>50)hist.shift();$('un').hidden=false}
 async function back(){const h=hist[hist.length-1];if(!h||busy)return;busy=true;$('un').disabled=true;
   try{await write(h.id,h.prev);hist.pop();toast('تراجعت عن '+step(h),()=>write(h.id,h.next).then(()=>{hist.push(h);$('un').hidden=false;toast('رجعت '+step(h))}).catch(e=>toast(why(e))),'إعادة')}catch(e){toast(why(e))}finally{busy=false;$('un').disabled=false;$('un').hidden=!hist.length}}
+// The phone copy counts changes not yet copied to Claude; the Claude copy shows when data last came in
+const PHONE=!!window.masarifPhone,sent=v=>{try{if(v)localStorage.setItem('masarif-sent',v);return num(localStorage.getItem('masarif-sent'))}catch{return 0}};
+const pending=()=>{const t=sent();return Object.values(raw).filter(d=>KINDS.includes(d.kind)&&num(d.mt||d.at)>t).length};
+function syncBar(){const n=PHONE&&ready?pending():0,l=num(raw.sync?.at),d=new Date(l);$('syb').hidden=!ready||PHONE&&!n;$('syg').textContent=PHONE?'نسخ بياناتي':'لصق بيانات';
+  $('syt').textContent=PHONE?(n===1?'تغيير واحد ما انتقل لكلاود':n===2?'تغييرين ما انتقلوا لكلاود':n+(n<11?' تغييرات':' تغيير')+' ما انتقلت لكلاود'):l?`آخر نقل من الآيفون: ${say(iso(d))} الساعة ${pad(d.getHours())}:${pad(d.getMinutes())}`:'ما انتقلت بيانات من الآيفون للحين'}
+const stamp=()=>PHONE?0:write('sync',{kind:'syn',at:Date.now()},true).catch(()=>{});
 async function write(id,data,keep){if(!keep)data=data?{...data,mt:Date.now()}:{kind:'del',mt:Date.now()};if(!col)throw{code:'unavailable'};const go=()=>data?col.doc(id).set(data):col.doc(id).delete();
   try{await go()}catch(e){if(e?.code!=='unavailable')throw e;await new Promise(r=>setTimeout(r,500+Math.random()*700));await go()}}
 const body=({id,...r})=>JSON.parse(JSON.stringify(r)),nid=()=>col?col.doc().id:'x';
@@ -459,16 +468,16 @@ function preview(text){restore=[];let j;try{j=JSON.parse(text)}catch{}const go=$
   if(!ready)return $('rin').textContent='انتظر لين تفتح بياناتك، وجرب مرة ثانية.';
   let n=0,u=0,x=0;for(const[k,d]of Object.entries(j.records)){if(!/^[\w-]{1,80}$/.test(k)||!d||!KINDS.includes(d.kind))continue;const c=raw[k];
     if(!c){if(d.kind==='del')continue;n++}else{if(mt(d)<mt(c)||same(c,d))continue;d.kind==='del'?x++:u++}restore.push([k,d])}
-  $('rin').textContent=restore.length?'بيتحدث: '+[n&&n+' جديد',u&&u+' معدل',x&&x+' محذوف'].filter(Boolean).join('، ')+'. باقي بياناتك هنا ما تتغير.':'ما في جديد: كل اللي في هذي البيانات موجود هنا.';go.disabled=!restore.length}
+  $('rin').textContent=restore.length?'بيتحدث: '+[n&&n+' جديد',u&&u+' معدل',x&&x+' محذوف'].filter(Boolean).join('، ')+'. باقي بياناتك هنا ما تتغير.':'ما في جديد: كل اللي في هذي البيانات موجود هنا.';go.disabled=!restore.length;if(!restore.length&&!$('rpl').hidden)stamp()}
 function openR(paste,text){$('drh').textContent=paste?'لصق بيانات':'استرجاع نسخة';$('rpl').hidden=!paste;$('rp').value='';show($('dr'));preview(text||'')}
-$('syc').onclick=async()=>{if(!ready||!Object.keys(raw).length)return toast('ما في بيانات للنسخ');try{await navigator.clipboard.writeText(pack());toast('انتسخت بياناتك. افتح النسخة الثانية واضغط «لصق بيانات»')}catch{toast('ما قدرت أنسخ. استخدم «حفظ نسخة» بدلها')}};
-$('syp').onclick=()=>{openR(true);$('rp').focus()};$('rp').oninput=()=>preview($('rp').value);
+$('syc').onclick=async()=>{if(!ready||!Object.keys(raw).length)return toast('ما في بيانات للنسخ');try{await navigator.clipboard.writeText(pack());sent(Date.now());syncBar();toast('انتسخت بياناتك. افتح النسخة الثانية واضغط «لصق بيانات»')}catch{toast('ما قدرت أنسخ. استخدم «حفظ نسخة» بدلها')}};
+$('syg').onclick=()=>$(PHONE?'syc':'syp').click();$('syp').onclick=()=>{openR(true);$('rp').focus()};$('rp').oninput=()=>preview($('rp').value);
 $('bks').onclick=async()=>{if(!ready||!Object.keys(raw).length)return toast('ما في بيانات للحفظ');
   try{await dl.save({filename:'masarif-backup-'+today()+'.json',data:pack()});try{localStorage.setItem('masarif-backup',today())}catch{}lastBk();toast('انحفظت النسخة')}catch(e){toast('ما انحفظت النسخة')}};
 $('bkr').onclick=()=>$('bkf').click();
 $('bkf').onchange=async()=>{const f=$('bkf').files[0];$('bkf').value='';if(!f)return;let t='';try{t=await f.text()}catch{}openR(false,t||'?')};
-$('fr').onsubmit=async ev=>{ev.preventDefault();const er=$('fr').querySelector('.err'),b=$('fr').querySelector('.go');if(!restore.length||b.disabled)return;er.textContent='';b.disabled=true;let n=0;
-  try{for(const[k,d]of restore){await write(k,d,true);b.textContent=++n+' من '+restore.length}hist.length=0;$('un').hidden=true;$('dr').close();toast('تحدثت بياناتك')}catch(e){er.textContent=why(e);b.disabled=false}finally{b.textContent='تحديث البيانات'}};
+$('fr').onsubmit=async ev=>{ev.preventDefault();const er=$('fr').querySelector('.err'),b=$('fr').querySelector('.go');if(!restore.length||b.disabled)return;er.textContent='';b.disabled=true;let n=0;const clean=PHONE&&!pending();
+  try{for(const[k,d]of restore){await write(k,d,true);b.textContent=++n+' من '+restore.length}if(clean)sent(Date.now());await stamp();syncBar();hist.length=0;$('un').hidden=true;$('dr').close();toast('تحدثت بياناتك')}catch(e){er.textContent=why(e);b.disabled=false}finally{b.textContent='تحديث البيانات'}};
 $('wd').onclick=()=>openZ(null,true);$('goalBtn').onclick=()=>{$('oa').value=goal?fmt(goal).replace(/,/g,''):'';show($('dg'))};
 $('toSav').onclick=()=>{$('dx').close();openZ(null,false,smsG)};
 $('zc').onclick=ev=>{const b=ev.target.closest('button');if(b){Z.src=b.dataset.v;$('zn').value='';zchips()}};
