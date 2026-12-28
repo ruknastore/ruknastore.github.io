@@ -629,11 +629,8 @@ button.wa{border:0;width:100%;cursor:pointer;font-family:inherit}
         <label>رقم الواتساب (مع رمز الدولة 968)<input id="iWa" inputmode="numeric" dir="ltr"></label>
         <label>رقم واتساب ثاني للطلبات (اختياري)<input id="iWa2" inputmode="numeric" dir="ltr" placeholder="968XXXXXXXX"></label>
         <div class="pairs"><b>🔔 استقبال الطلبات على تيليجرام (بدل الواتساب)</b>
-          <small style="color:var(--mute);line-height:1.7">لما تعبّي الخانتين، الزبون يرسل الطلب من داخل المتجر ويوصلك إشعار في تيليجرام، بدون ما يروح للواتساب. خلّها فاضية عشان ترجع للواتساب.<br>١) في تيليجرام افتح ‎@BotFather‎ واكتب ‎/newbot‎ واختر اسم للبوت، وانسخ «الرمز» اللي يعطيك.<br>٢) افتح البوت حقك واضغط Start.<br>٣) افتح ‎@userinfobot‎ وانسخ رقم Id حقك.</small>
-          <label>رمز البوت (Token)<input id="iTgTok" dir="ltr" autocomplete="off" spellcheck="false" placeholder="123456789:AA..."></label>
-          <label>رقم المحادثة (Id)<input id="iTgChat" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="123456789"></label>
-          <button type="button" class="btn o" id="tgTest">إرسال رسالة تجربة</button><small id="tgTestR"></small>
-          <small style="color:#8a5a00">تنبيه: الرمز يكون موجود في كود صفحة المتجر، ولو أحد عرفه يقدر يرسل رسائل من البوت. إذا صار، اطلب رمز جديد من ‎@BotFather‎ (‎/revoke‎).</small></div>
+          <small style="color:var(--mute);line-height:1.7">حط هنا رابط الوسيط اللي سويته في Cloudflare (ينتهي بـ ‎.workers.dev‎). لما يكون موجود، الزبون يرسل الطلب من داخل المتجر ويوصلك إشعار في تيليجرام. خلّه فاضي عشان ترجع للواتساب.</small>
+          <label>رابط استقبال الطلبات<input id="iOrdUrl" dir="ltr" autocomplete="off" spellcheck="false" placeholder="https://rukna-orders.xxxx.workers.dev"></label></div>
         <div><b style="font-size:14px">صورة خلفية الواجهة</b>
           <div class="photo" style="margin-top:6px"><div class="pv" id="bgPv" style="width:160px;height:96px"></div><div class="acts"><label class="btn o" id="bgUpL" style="display:inline-flex;align-items:center;cursor:pointer">رفع صورة الخلفية<input id="bgFile" type="file" accept="image/*" hidden></label><button type="button" class="btn o" id="bgNone">بدون صورة</button></div></div>
           <p class="note">صورة عريضة لمزرعة أو نخيل تعطي أفضل شكل. الحفظ يتم مع زر «حفظ المعلومات».</p></div>
@@ -880,15 +877,10 @@ function renderCart(){
   if (n2) { $("wa2").href = `https://wa.me/${n2}?text=${t}`; $("wa2").innerHTML = `تأكيد الطلب<small dir="ltr">${prettyN(n2)}</small>`; }
   for (const id of ["wa","wa2"]) $(id).setAttribute("aria-disabled", ids.length ? "false" : "true");
 }
-const TGON = () => /^\d{6,12}:[A-Za-z0-9_-]{30,}$/.test(String(INFO.tgTok || "")) && /^-?\d{4,16}$/.test(String(INFO.tgChat || ""));
+const ORDURL = () => { const u = String(INFO.ordUrl || "").trim(); return /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.workers\.dev\/?$/i.test(u) ? u : ""; };
+const TGON = () => !!ORDURL();
 let RCPTF = null;
 const orderNo = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `R${String(d.getFullYear()).slice(2)}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${Math.floor(Math.random()*90+10)}`; };
-async function tgCall(method, body){
-  const r = await fetch(`https://api.telegram.org/bot${INFO.tgTok}/${method}`, {method:"POST", body});
-  let j = null; try { j = await r.json(); } catch(_) {}
-  if (!j || !j.ok) throw new Error((j && j.description) || ("HTTP " + r.status));
-  return j.result;
-}
 async function sendTg(no, tr){
   const b = $("sendTg"); if (!b || b.disabled) return;
   if (b.getAttribute("aria-disabled") === "true") { const n = $("lockNote"); if (n) { n.classList.add("hey"); setTimeout(() => n.classList.remove("hey"), 600); } return; }
@@ -896,8 +888,10 @@ async function sendTg(no, tr){
   let text = decodeURIComponent(ORDER_T).replace("(بأرسل لكم إيصال التحويل بعد الدفع)", RCPTF ? "(صورة الإيصال مرفقة تحت ✅)" : "");
   text = `🛒 طلب جديد رقم ${no}\n━━━━━━━━━━\n` + text;
   try {
-    const m = await tgCall("sendMessage", new URLSearchParams({chat_id:String(INFO.tgChat), text:text.slice(0, 4000)}));
-    if (RCPTF) { const fd = new FormData(); fd.append("chat_id", String(INFO.tgChat)); fd.append("caption", `🧾 إيصال التحويل للطلب ${no}`); fd.append("reply_to_message_id", String(m.message_id)); fd.append("photo", RCPTF, "receipt.jpg"); try { await tgCall("sendPhoto", fd); } catch(_) {} }
+    const fd = new FormData(); fd.append("text", text.slice(0, 4000));
+    if (RCPTF) { fd.append("caption", `🧾 إيصال التحويل للطلب ${no}`); fd.append("photo", RCPTF, "receipt.jpg"); }
+    const r = await fetch(ORDURL(), {method:"POST", body:fd}); let jr = null; try { jr = await r.json(); } catch(_) {}
+    if (!jr || !jr.ok) throw new Error("send failed");
     try { const L = JSON.parse(localStorage.getItem("rukna-myorders") || "[]"); L.unshift({no, at:new Date().toISOString(), t:decodeURIComponent(ORDER_T).match(/المجموع:\s*([^\n]+)/)?.[1] || ""}); localStorage.setItem("rukna-myorders", JSON.stringify(L.slice(0, 20))); } catch(_) {}
     $("done").querySelector(".mb").innerHTML = `<div class="okbox"><b>✅ وصلنا طلبك</b><p>رقم طلبك: <span dir="ltr" style="font-weight:800">${no}</span></p><p>${tr ? "بنراجع التحويل ونجهّز طلبك، وبنتواصل معك على رقمك." : "بنتواصل معك على رقمك لتأكيد الطلب" + (document.querySelector('input[name=how]:checked').value === "توصيل" ? " وموعد التوصيل." : " وموعد الاستلام.")}</p></div>
       <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="add" data-dnew style="flex:1">تمام، رجوع للمتجر</button></div>`;
@@ -1462,20 +1456,12 @@ function applyBg(){
   h.classList.toggle("photo", !!src);
   h.style.backgroundImage = src ? `linear-gradient(180deg,rgba(40,14,4,.78),rgba(40,14,4,.45) 55%,rgba(0,80,40,.35)),url(${src})` : "";
 }
-document.addEventListener("click", async e => {
-  if (!e.target.closest("#tgTest")) return;
-  const tok = $("iTgTok").value.trim(), chat = $("iTgChat").value.trim(), out = $("tgTestR");
-  if (!/^\d{6,12}:[A-Za-z0-9_-]{30,}$/.test(tok) || !/^-?\d{4,16}$/.test(chat)) { out.textContent = "تأكد من الرمز ورقم المحادثة."; return; }
-  out.textContent = "جاري الإرسال…";
-  try { const r = await fetch(`https://api.telegram.org/bot${tok}/sendMessage`, {method:"POST", body:new URLSearchParams({chat_id:chat, text:"✅ تم ربط متجر ركنة بتيليجرام. الطلبات بتوصلك هنا."})}); const j = await r.json(); out.textContent = j.ok ? "✓ وصلت الرسالة؟ إذا وصلت اضغط «حفظ المعلومات»." : "ما نجح: " + (j.description || ""); }
-  catch(_) { out.textContent = "صفحة Claude ما تسمح بالاتصال بتيليجرام. احفظ المعلومات وقول «حدّث المتجر»، وجرّب الطلب من رابط المتجر."; }
-});
-function fillInfo(){ bgDraft = okId(INFO.bg) ? INFO.bg : ""; drawBgPv(); $("bgUpL").hidden = !assets;  $("iAddr").value = INFO.addr || ""; $("iMap").value = INFO.map || ""; $("iHours").value = INFO.hours || ""; $("iDel").value = INFO.del || ""; $("iWa").value = INFO.wa || ""; $("iWa2").value = INFO.wa2 || ""; $("iBank").value = INFO.bank || ""; $("iHolder").value = INFO.holder || ""; $("iAcc").value = INFO.acc || ""; $("iPayNote").value = INFO.payNote || ""; $("iPayPhone").value = INFO.payPhone || ""; $("iRev").value = INFO.review || ""; $("iBank2").value = INFO.bank2 || ""; $("iHolder2").value = INFO.holder2 || ""; $("iAcc2").value = INFO.acc2 || ""; $("iPayPhone2").value = INFO.payPhone2 || ""; $("iTgTok").value = INFO.tgTok || ""; $("iTgChat").value = INFO.tgChat || ""; }
+function fillInfo(){ bgDraft = okId(INFO.bg) ? INFO.bg : ""; drawBgPv(); $("bgUpL").hidden = !assets;  $("iAddr").value = INFO.addr || ""; $("iMap").value = INFO.map || ""; $("iHours").value = INFO.hours || ""; $("iDel").value = INFO.del || ""; $("iWa").value = INFO.wa || ""; $("iWa2").value = INFO.wa2 || ""; $("iBank").value = INFO.bank || ""; $("iHolder").value = INFO.holder || ""; $("iAcc").value = INFO.acc || ""; $("iPayNote").value = INFO.payNote || ""; $("iPayPhone").value = INFO.payPhone || ""; $("iRev").value = INFO.review || ""; $("iBank2").value = INFO.bank2 || ""; $("iHolder2").value = INFO.holder2 || ""; $("iAcc2").value = INFO.acc2 || ""; $("iPayPhone2").value = INFO.payPhone2 || ""; $("iOrdUrl").value = INFO.ordUrl || ""; }
 $("infoForm").onsubmit = async e => {
   e.preventDefault(); if (!db) return;
   const m = $("iMap").value.trim();
   if (m && !/^https:\/\//.test(m)) return toast("الرابط لازم يبدأ بـ https://", true);
-  const data = {addr:$("iAddr").value.trim(), map:m, hours:$("iHours").value.trim(), del:$("iDel").value.trim(), wa:$("iWa").value.replace(/\D/g,""), wa2:$("iWa2").value.replace(/\D/g,""), bank:$("iBank").value.trim(), holder:$("iHolder").value.trim(), acc:$("iAcc").value.trim(), payNote:$("iPayNote").value.trim(), payPhone:$("iPayPhone").value.replace(/\D/g,""), review:(/^https:\/\//.test($("iRev").value.trim()) ? $("iRev").value.trim() : ""), bank2:$("iBank2").value.trim(), holder2:$("iHolder2").value.trim(), acc2:$("iAcc2").value.trim(), payPhone2:$("iPayPhone2").value.replace(/\D/g,""), tgTok:$("iTgTok").value.trim(), tgChat:$("iTgChat").value.trim().replace(/[^\d-]/g,""), bg:bgDraft || ""};
+  const data = {addr:$("iAddr").value.trim(), map:m, hours:$("iHours").value.trim(), del:$("iDel").value.trim(), wa:$("iWa").value.replace(/\D/g,""), wa2:$("iWa2").value.replace(/\D/g,""), bank:$("iBank").value.trim(), holder:$("iHolder").value.trim(), acc:$("iAcc").value.trim(), payNote:$("iPayNote").value.trim(), payPhone:$("iPayPhone").value.replace(/\D/g,""), review:(/^https:\/\//.test($("iRev").value.trim()) ? $("iRev").value.trim() : ""), bank2:$("iBank2").value.trim(), holder2:$("iHolder2").value.trim(), acc2:$("iAcc2").value.trim(), payPhone2:$("iPayPhone2").value.replace(/\D/g,""), ordUrl:(/^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/i.test($("iOrdUrl").value.trim()) ? $("iOrdUrl").value.trim() : ""), tgTok:"", tgChat:"", bg:bgDraft || ""};
   try { await db.doc("config/store").set(data); toast("تم حفظ معلومات المحل"); }
   catch(err) { toast("تعذّر الحفظ", true); setStatus("تعذّر الحفظ: " + (err && err.message || "")); }
 };
