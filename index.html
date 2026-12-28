@@ -73,6 +73,7 @@ button{cursor:pointer}
 .p .img svg{width:46%;filter:drop-shadow(0 6px 8px #0002)}
 .li{position:relative;display:grid;place-items:center;width:46%;color:var(--gr)}.li svg{width:100%!important;height:auto;filter:none!important}
 .p .img{background:var(--br2)}.p .img::before{display:none}.img .li{width:40%}.lbimg .li{width:30%}
+.testbar{position:sticky;top:0;z-index:95;background:#e0a800;color:#2b1a00;text-align:center;font-weight:800;font-size:14px;padding:6px 10px}
 </style>
 </head>
 <body>
@@ -794,6 +795,8 @@ function renderCats(){
 }
 const nm = x => x.g ? `${x.g} – ${x.vl || ""}` : x.n;
 let selV = {}, ORDER_T = "", RCPT = null;
+const TEST = (() => { try { if (/[?&]t=test\b/.test(location.search)) sessionStorage.setItem("rukna-test", "1"); return sessionStorage.getItem("rukna-test") === "1"; } catch(_) { return /[?&]t=test\b/.test(location.search); } })();
+if (TEST) { const tb = () => { const b = document.createElement("div"); b.className = "testbar"; b.textContent = "🧪 نسخة تجريبية: الطلبات للتجربة فقط"; document.body.prepend(b); }; if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", tb); else tb(); }
 function groups(list){
   const m = new Map(), out = [];
   for (const x of list) {
@@ -847,7 +850,7 @@ function renderCart(){
   $("total").textContent = fmt(total);
   const how = document.querySelector('input[name=how]:checked').value, pay = document.querySelector('input[name=pay]:checked').value;
   const lines = ids.map(id => `• ${nm(byId(id))} × ${cart[id]} = ${fmt(num(byId(id).p)*cart[id])}`);
-  let msg = (LOOK.msg || DEF_LOOK.msg) + "\n" + lines.join("\n") + `\n\nالمجموع: ${fmt(total)}\nطريقة الاستلام: ${how}\nطريقة الدفع: ${pay}` + (pay === "تحويل بنكي" ? "\n(بأرسل لكم إيصال التحويل بعد الدفع)" : "");
+  let msg = (TEST ? "🧪 طلب تجريبي\n" : "") + (LOOK.msg || DEF_LOOK.msg) + "\n" + lines.join("\n") + `\n\nالمجموع: ${fmt(total)}\nطريقة الاستلام: ${how}\nطريقة الدفع: ${pay}` + (pay === "تحويل بنكي" ? "\n(بأرسل لكم إيصال التحويل بعد الدفع)" : "");
   const V = i => $(i).value.trim(), dl = how === "توصيل";
   $("dlv").hidden = !dl;
   if (dl) msg += "\n\n👤 بيانات التوصيل";
@@ -1256,6 +1259,7 @@ function parseOrder(t){
   o.nm = g(/الاسم\s*[:：]\s*(.+)/); o.area = g(/المنطقة\s*[:：]\s*(.+)/); o.note = g(/ملاحظات\s*[:：]\s*(.+)/);
   o.ph = g(/الرقم\s*[:：]\s*([+\d ]{6,})/); const ad = g(/العنوان\s*[:：]\s*(.+)/), mp = g(/الموقع\s*[:：]\s*(\S+)/), tm = g(/وقت التوصيل\s*[:：]\s*(.+)/);
   if (ad || mp || tm) o.note = [o.note, ad && "العنوان: " + ad, mp && "الموقع: " + mp, tm && "وقت التوصيل: " + tm].filter(Boolean).join(" | ");
+  if (/طلب تجريبي/.test(t)) o.note = ["🧪 تجريبي", o.note].filter(Boolean).join(" | ");
   if (!o.total && o.items.length) o.total = +o.items.reduce((a,i) => a + i.t, 0).toFixed(3);
   return o;
 }
