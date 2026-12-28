@@ -74,6 +74,9 @@ button{cursor:pointer}
 .li{position:relative;display:grid;place-items:center;width:46%;color:var(--gr)}.li svg{width:100%!important;height:auto;filter:none!important}
 .p .img{background:var(--br2)}.p .img::before{display:none}.img .li{width:40%}.lbimg .li{width:30%}
 .testbar{position:sticky;top:0;z-index:95;background:#e0a800;color:#2b1a00;text-align:center;font-weight:800;font-size:14px;padding:6px 10px}
+.sendwa.tg{border:0;width:100%;font:inherit;font-weight:800;cursor:pointer;justify-content:center}
+.okbox{background:#e9f6ee;border:1.5px solid #9bd3b1;border-radius:16px;padding:18px;text-align:center}.okbox b{font-size:22px;color:#1e7a46}.okbox p{margin:8px 0 0;font-weight:600}
+.wa[hidden],.note[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -407,17 +410,19 @@ button.wa{border:0;width:100%;cursor:pointer;font-family:inherit}
       <label><input type="radio" name="pay" id="p1" value="الدفع عند الاستلام" checked>عند الاستلام</label>
       <label><input type="radio" name="pay" id="p2" value="تحويل بنكي">تحويل بنكي</label>
     </div>
-    <div id="dlv" class="dlv">
-      <b style="font-size:14px">بيانات التوصيل</b>
+    <div id="cidw" class="dlv">
+      <b style="font-size:14px" id="cidT">بيانات التوصيل</b>
       <input id="cname" placeholder="الاسم *" aria-label="الاسم" autocomplete="name">
       <input id="cphone" type="tel" inputmode="tel" dir="ltr" placeholder="رقم الهاتف *" aria-label="رقم الهاتف" autocomplete="tel" style="text-align:right">
+    </div>
+    <div id="dlv" class="dlv">
       <input id="carea" placeholder="الولاية / المنطقة *" aria-label="الولاية أو المنطقة">
       <input id="caddr" placeholder="العنوان: الحي، رقم البيت أو علامة مميزة" aria-label="العنوان">
       <button type="button" class="btn o loc" id="cloc">📍 أرسل موقعي الحالي</button><input id="cmap" type="hidden">
       <select id="ctime" aria-label="وقت التوصيل المناسب"><option value="">وقت التوصيل المناسب (أي وقت)</option><option>الصباح</option><option>الظهر</option><option>العصر</option><option>المساء</option></select>
-      <label class="chk" style="font-size:13px"><input type="checkbox" id="cremember" checked> احفظ بياناتي في هذا الجهاز للطلب الجاي</label>
-      <p class="cerr" id="cerr" hidden></p>
     </div>
+    <label class="chk" id="cremL" style="font-size:13px"><input type="checkbox" id="cremember" checked> احفظ بياناتي في هذا الجهاز للطلب الجاي</label>
+    <p class="cerr" id="cerr" hidden></p>
     <textarea id="cnote" rows="2" placeholder="ملاحظات (اختياري)" aria-label="ملاحظات"></textarea>
   </div>
   </div>
@@ -623,6 +628,12 @@ button.wa{border:0;width:100%;cursor:pointer;font-family:inherit}
         <label>معلومات التوصيل<textarea id="iDel" rows="2" placeholder="مثال: التوصيل داخل الرستاق مجاناً للطلبات فوق 10 ر.ع"></textarea></label>
         <label>رقم الواتساب (مع رمز الدولة 968)<input id="iWa" inputmode="numeric" dir="ltr"></label>
         <label>رقم واتساب ثاني للطلبات (اختياري)<input id="iWa2" inputmode="numeric" dir="ltr" placeholder="968XXXXXXXX"></label>
+        <div class="pairs"><b>🔔 استقبال الطلبات على تيليجرام (بدل الواتساب)</b>
+          <small style="color:var(--mute);line-height:1.7">لما تعبّي الخانتين، الزبون يرسل الطلب من داخل المتجر ويوصلك إشعار في تيليجرام، بدون ما يروح للواتساب. خلّها فاضية عشان ترجع للواتساب.<br>١) في تيليجرام افتح ‎@BotFather‎ واكتب ‎/newbot‎ واختر اسم للبوت، وانسخ «الرمز» اللي يعطيك.<br>٢) افتح البوت حقك واضغط Start.<br>٣) افتح ‎@userinfobot‎ وانسخ رقم Id حقك.</small>
+          <label>رمز البوت (Token)<input id="iTgTok" dir="ltr" autocomplete="off" spellcheck="false" placeholder="123456789:AA..."></label>
+          <label>رقم المحادثة (Id)<input id="iTgChat" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="123456789"></label>
+          <button type="button" class="btn o" id="tgTest">إرسال رسالة تجربة</button><small id="tgTestR"></small>
+          <small style="color:#8a5a00">تنبيه: الرمز يكون موجود في كود صفحة المتجر، ولو أحد عرفه يقدر يرسل رسائل من البوت. إذا صار، اطلب رمز جديد من ‎@BotFather‎ (‎/revoke‎).</small></div>
         <div><b style="font-size:14px">صورة خلفية الواجهة</b>
           <div class="photo" style="margin-top:6px"><div class="pv" id="bgPv" style="width:160px;height:96px"></div><div class="acts"><label class="btn o" id="bgUpL" style="display:inline-flex;align-items:center;cursor:pointer">رفع صورة الخلفية<input id="bgFile" type="file" accept="image/*" hidden></label><button type="button" class="btn o" id="bgNone">بدون صورة</button></div></div>
           <p class="note">صورة عريضة لمزرعة أو نخيل تعطي أفضل شكل. الحفظ يتم مع زر «حفظ المعلومات».</p></div>
@@ -852,10 +863,11 @@ function renderCart(){
   const lines = ids.map(id => `• ${nm(byId(id))} × ${cart[id]} = ${fmt(num(byId(id).p)*cart[id])}`);
   let msg = (TEST ? "🧪 طلب تجريبي\n" : "") + (LOOK.msg || DEF_LOOK.msg) + "\n" + lines.join("\n") + `\n\nالمجموع: ${fmt(total)}\nطريقة الاستلام: ${how}\nطريقة الدفع: ${pay}` + (pay === "تحويل بنكي" ? "\n(بأرسل لكم إيصال التحويل بعد الدفع)" : "");
   const V = i => $(i).value.trim(), dl = how === "توصيل";
-  $("dlv").hidden = !dl;
-  if (dl) msg += "\n\n👤 بيانات التوصيل";
-  if (dl && V("cname")) msg += `\nالاسم: ${V("cname")}`;
-  if (dl && V("cphone")) msg += `\nالرقم: ${V("cphone")}`;
+  const idn = dl || TGON();
+  $("dlv").hidden = !dl; $("cidw").hidden = !idn; $("cremL").hidden = !idn; $("cidT").textContent = dl ? "بيانات التوصيل" : "بياناتك عشان نتواصل معك";
+  if (idn) msg += dl ? "\n\n👤 بيانات التوصيل" : "\n\n👤 بيانات الزبون";
+  if (idn && V("cname")) msg += `\nالاسم: ${V("cname")}`;
+  if (idn && V("cphone")) msg += `\nالرقم: ${V("cphone")}`;
   if (dl && V("carea")) msg += `\nالمنطقة: ${V("carea")}`;
   if (dl && V("caddr")) msg += `\nالعنوان: ${V("caddr")}`;
   if (dl && V("cmap")) msg += `\nالموقع: ${V("cmap")}`;
@@ -864,9 +876,35 @@ function renderCart(){
   const n2 = waNum2(), t = encodeURIComponent(msg); ORDER_T = t;
   $("wa").href = `https://wa.me/${waNum()}?text=${t}`;
   $("wa").innerHTML = n2 ? `تأكيد الطلب<small dir="ltr">${prettyN(waNum())}</small>` : "تأكيد الطلب";
-  $("wa2").hidden = !n2; $("waHint").hidden = !n2;
+  $("wa2").hidden = !n2 || TGON(); $("waHint").hidden = !n2 || TGON(); if (TGON()) $("wa").innerHTML = "تأكيد الطلب";
   if (n2) { $("wa2").href = `https://wa.me/${n2}?text=${t}`; $("wa2").innerHTML = `تأكيد الطلب<small dir="ltr">${prettyN(n2)}</small>`; }
   for (const id of ["wa","wa2"]) $(id).setAttribute("aria-disabled", ids.length ? "false" : "true");
+}
+const TGON = () => /^\d{6,12}:[A-Za-z0-9_-]{30,}$/.test(String(INFO.tgTok || "")) && /^-?\d{4,16}$/.test(String(INFO.tgChat || ""));
+let RCPTF = null;
+const orderNo = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `R${String(d.getFullYear()).slice(2)}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${Math.floor(Math.random()*90+10)}`; };
+async function tgCall(method, body){
+  const r = await fetch(`https://api.telegram.org/bot${INFO.tgTok}/${method}`, {method:"POST", body});
+  let j = null; try { j = await r.json(); } catch(_) {}
+  if (!j || !j.ok) throw new Error((j && j.description) || ("HTTP " + r.status));
+  return j.result;
+}
+async function sendTg(no, tr){
+  const b = $("sendTg"); if (!b || b.disabled) return;
+  if (b.getAttribute("aria-disabled") === "true") { const n = $("lockNote"); if (n) { n.classList.add("hey"); setTimeout(() => n.classList.remove("hey"), 600); } return; }
+  b.disabled = true; b.textContent = "جاري إرسال الطلب…"; $("tgErr").hidden = true;
+  let text = decodeURIComponent(ORDER_T).replace("(بأرسل لكم إيصال التحويل بعد الدفع)", RCPTF ? "(صورة الإيصال مرفقة تحت ✅)" : "");
+  text = `🛒 طلب جديد رقم ${no}\n━━━━━━━━━━\n` + text;
+  try {
+    const m = await tgCall("sendMessage", new URLSearchParams({chat_id:String(INFO.tgChat), text:text.slice(0, 4000)}));
+    if (RCPTF) { const fd = new FormData(); fd.append("chat_id", String(INFO.tgChat)); fd.append("caption", `🧾 إيصال التحويل للطلب ${no}`); fd.append("reply_to_message_id", String(m.message_id)); fd.append("photo", RCPTF, "receipt.jpg"); try { await tgCall("sendPhoto", fd); } catch(_) {} }
+    try { const L = JSON.parse(localStorage.getItem("rukna-myorders") || "[]"); L.unshift({no, at:new Date().toISOString(), t:decodeURIComponent(ORDER_T).match(/المجموع:\s*([^\n]+)/)?.[1] || ""}); localStorage.setItem("rukna-myorders", JSON.stringify(L.slice(0, 20))); } catch(_) {}
+    $("done").querySelector(".mb").innerHTML = `<div class="okbox"><b>✅ وصلنا طلبك</b><p>رقم طلبك: <span dir="ltr" style="font-weight:800">${no}</span></p><p>${tr ? "بنراجع التحويل ونجهّز طلبك، وبنتواصل معك على رقمك." : "بنتواصل معك على رقمك لتأكيد الطلب" + (document.querySelector('input[name=how]:checked').value === "توصيل" ? " وموعد التوصيل." : " وموعد الاستلام.")}</p></div>
+      <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="add" data-dnew style="flex:1">تمام، رجوع للمتجر</button></div>`;
+    $("done").querySelector(".top h3").textContent = "تم إرسال الطلب"; $("done").querySelector(".top p").textContent = "شكراً لطلبك من " + (LOOK.name || "ركنة");
+  } catch(err) {
+    b.disabled = false; b.textContent = "📨 إرسال الطلب"; $("tgErr").hidden = false;
+  }
 }
 function showDone(num){
   const ids = Object.keys(cart).filter(k => cart[k] > 0 && byId(k) && !byId(k).hidden);
@@ -877,6 +915,23 @@ function showDone(num){
   const tr = pay === "تحويل بنكي", hasBank = P.acc || P.payPhone, trB = tr && hasBank; RCPT = null;
   const row = (l,v,c) => v ? `<div class="r"><span>${l}</span><b${c?' dir="ltr"':''}>${esc(v)}</b>${c?`<button class="cp" data-copy="${esc(v)}">نسخ</button>`:""}</div>` : "";
   const wa = "https://wa.me/" + num;
+  if (TGON()) {
+    const no = orderNo(); RCPTF = null;
+    $("done").innerHTML = `<div class="top"><svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#fff"/><path d="M17 29l7 7 15-16" stroke="#008043" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>خطوة أخيرة</h3><p>${trB ? "حوّل المبلغ وارفق صورة التحويل، بعدها اضغط إرسال الطلب" : "راجع طلبك واضغط إرسال الطلب"}</p></div>
+  <div class="mb">
+    <div class="r" style="display:flex;justify-content:space-between;align-items:baseline"><span>المبلغ المطلوب</span><span class="big">${fmt(total)}</span></div>
+    ${tr ? `<h3 style="font-size:20px">الدفع بالتحويل البنكي</h3>${INFO.payNote ? `<p style="margin:0;font-weight:700;color:var(--grl)">${esc(INFO.payNote)}</p>` : ""}
+      ${hasBank ? `<div class="paybox">${row("البنك", P.bank)}${row("اسم الحساب", P.holder)}${row("رقم الحساب", P.acc, 1)}${row("التحويل برقم الهاتف", P.payPhone, 1)}</div>
+      <ol class="steps"><li>حوّل المبلغ ${fmt(total)} على الحساب أو برقم الهاتف.</li><li>ارفق صورة التحويل هنا.</li><li>اضغط «إرسال الطلب».</li></ol>
+      <label class="rcpt" id="rcptBox"><input type="file" accept="image/*" id="rcpt" hidden><span id="rcptTxt">📎 ارفق صورة التحويل</span><img id="rcptImg" alt="" hidden></label>` : `<div class="paybox"><p style="margin:0">بنرسل لك بيانات الحساب على رقمك بعد ما نأكد طلبك.</p></div>`}`
+    : `<h3 style="font-size:20px">الدفع عند الاستلام</h3><div class="paybox"><p style="margin:0">${how === "توصيل" ? "ادفع المبلغ نقداً لما يوصلك الطلب." : "ادفع المبلغ في المحل لما تستلم طلبك."}</p></div>`}
+    <button class="sendwa tg${trB ? " off" : ""}" id="sendTg" aria-disabled="${trB ? "true" : "false"}" data-no="${no}" data-tr="${tr ? 1 : 0}">📨 إرسال الطلب</button>
+    ${trB ? `<p class="lockn" id="lockNote">ارفق صورة التحويل أولاً عشان يتفعّل زر الإرسال</p>` : ""}
+    <div class="cerr" id="tgErr" hidden>ما قدرنا نرسل الطلب، تأكد من الإنترنت وجرّب مرة ثانية، أو <a href="${wa}?text=${ORDER_T}" target="_blank" rel="noopener" style="color:inherit">أرسله على الواتساب</a>.</div>
+    <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn o" data-dclose style="flex:1;border-radius:12px">رجوع للسلة</button></div>
+  </div>`;
+    openDrawer(false); $("done").classList.add("on"); shade.classList.add("on"); return;
+  }
   $("done").innerHTML = `<div class="top"><svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#fff"/><path d="M17 29l7 7 15-16" stroke="#008043" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>خطوة أخيرة</h3><p>${trB ? "حوّل المبلغ وارفق صورة التحويل، بعدها أرسل الطلب على الواتساب" : "اضغط الزر الأخضر عشان يوصلنا طلبك على الواتساب"}</p></div>
   <div class="mb">
     ${trB ? "" : `<a class="sendwa" id="sendWa" href="https://wa.me/${num}?text=${ORDER_T}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg>أرسل الطلب على الواتساب</a>
@@ -900,14 +955,14 @@ const num_ = v => { const n = Number(v); return isFinite(n) && n >= 0 ? n : 0; }
 function closeDone(){ $("done").classList.remove("on"); shade.classList.toggle("on", $("drawer").classList.contains("on") || $("modal").classList.contains("on")); }
 function custOk(){
   const V = i => $(i).value.trim(), dl = document.querySelector('input[name=how]:checked').value === "توصيل", miss = [];
-  if (!dl) { $("cerr").hidden = true; return true; }
+  if (!dl && !TGON()) { $("cerr").hidden = true; return true; }
   if (!V("cname")) miss.push(["cname", "الاسم"]);
   if (V("cphone").replace(/\D/g, "").length < 8) miss.push(["cphone", "رقم الهاتف"]);
-  if (!V("carea")) miss.push(["carea", "الولاية / المنطقة"]);
+  if (dl && !V("carea")) miss.push(["carea", "الولاية / المنطقة"]);
   document.querySelectorAll(".form .bad").forEach(e => e.classList.remove("bad"));
   if (!miss.length) { $("cerr").hidden = true; return true; }
   miss.forEach(([i]) => $(i).classList.add("bad"));
-  $("cerr").textContent = "عبّ " + miss.map(m => m[1]).join(" و") + " عشان نقدر نوصل لك الطلب"; $("cerr").hidden = false;
+  $("cerr").textContent = "عبّ " + miss.map(m => m[1]).join(" و") + (dl ? " عشان نقدر نوصل لك الطلب" : " عشان نقدر نتواصل معك"); $("cerr").hidden = false;
   $(miss[0][0]).scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(() => $(miss[0][0]).focus(), 300);
   return false;
 }
@@ -923,16 +978,18 @@ $("cloc").onclick = () => {
     $("cmap").value = `https://maps.google.com/?q=${la},${lo}`; b.disabled = false; b.textContent = "✓ تم إرفاق موقعك (اضغط للتحديث)"; b.classList.add("ok"); renderCart();
   }, () => { b.disabled = false; b.textContent = "📍 أرسل موقعي الحالي"; toast("ما قدرنا نحدد موقعك. اسمح بالموقع أو اكتب العنوان", true); }, {enableHighAccuracy:true, timeout:15000, maximumAge:60000});
 };
-for (const id of ["wa","wa2"]) $(id).addEventListener("click", () => { if ($(id).getAttribute("aria-disabled") === "true") return; if (!custOk()) return; if (document.querySelector('input[name=how]:checked').value === "توصيل") saveCust(); renderCart(); showDone(id === "wa" ? waNum() : waNum2()); });
+for (const id of ["wa","wa2"]) $(id).addEventListener("click", () => { if ($(id).getAttribute("aria-disabled") === "true") return; if (!custOk()) return; if (document.querySelector('input[name=how]:checked').value === "توصيل" || TGON()) saveCust(); renderCart(); showDone(id === "wa" ? waNum() : waNum2()); });
 $("done").addEventListener("change", e => {
   if (e.target.id !== "rcpt") return;
   const f = e.target.files && e.target.files[0]; if (!f || !/^image\//.test(f.type)) return;
   const u = URL.createObjectURL(f), im = $("rcptImg");
   im.onload = () => { try { const c = document.createElement("canvas"), k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => { RCPT = b; }, "image/png"); } catch (_) {} };
   im.src = u; im.hidden = false; $("rcptTxt").textContent = "✓ تم إرفاق صورة التحويل (اضغط للتغيير)"; $("rcptBox").classList.add("ok");
-  const b = $("sendWa"); b.setAttribute("aria-disabled", "false"); b.classList.remove("off"); $("lockNote").hidden = true;
+  try { const c = document.createElement("canvas"); im.addEventListener("load", () => { const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => { RCPTF = b || f; }, "image/jpeg", .85); }, {once:true}); RCPTF = f; } catch(_) { RCPTF = f; }
+  const b = $("sendWa") || $("sendTg"); b.setAttribute("aria-disabled", "false"); b.classList.remove("off"); $("lockNote").hidden = true;
 });
 $("done").addEventListener("click", e => {
+  const st = e.target.closest("#sendTg"); if (st) { sendTg(st.dataset.no, st.dataset.tr === "1"); return; }
   const sw = e.target.closest("#sendWa");
   if (sw && sw.getAttribute("aria-disabled") === "true") { e.preventDefault(); const n = $("lockNote"); if (n) { n.classList.add("hey"); setTimeout(() => n.classList.remove("hey"), 600); } return; }
   if (sw && RCPT && window.ClipboardItem && navigator.clipboard?.write) navigator.clipboard.write([new ClipboardItem({"image/png": RCPT})]).catch(() => {});
@@ -1405,12 +1462,20 @@ function applyBg(){
   h.classList.toggle("photo", !!src);
   h.style.backgroundImage = src ? `linear-gradient(180deg,rgba(40,14,4,.78),rgba(40,14,4,.45) 55%,rgba(0,80,40,.35)),url(${src})` : "";
 }
-function fillInfo(){ bgDraft = okId(INFO.bg) ? INFO.bg : ""; drawBgPv(); $("bgUpL").hidden = !assets;  $("iAddr").value = INFO.addr || ""; $("iMap").value = INFO.map || ""; $("iHours").value = INFO.hours || ""; $("iDel").value = INFO.del || ""; $("iWa").value = INFO.wa || ""; $("iWa2").value = INFO.wa2 || ""; $("iBank").value = INFO.bank || ""; $("iHolder").value = INFO.holder || ""; $("iAcc").value = INFO.acc || ""; $("iPayNote").value = INFO.payNote || ""; $("iPayPhone").value = INFO.payPhone || ""; $("iRev").value = INFO.review || ""; $("iBank2").value = INFO.bank2 || ""; $("iHolder2").value = INFO.holder2 || ""; $("iAcc2").value = INFO.acc2 || ""; $("iPayPhone2").value = INFO.payPhone2 || ""; }
+document.addEventListener("click", async e => {
+  if (!e.target.closest("#tgTest")) return;
+  const tok = $("iTgTok").value.trim(), chat = $("iTgChat").value.trim(), out = $("tgTestR");
+  if (!/^\d{6,12}:[A-Za-z0-9_-]{30,}$/.test(tok) || !/^-?\d{4,16}$/.test(chat)) { out.textContent = "تأكد من الرمز ورقم المحادثة."; return; }
+  out.textContent = "جاري الإرسال…";
+  try { const r = await fetch(`https://api.telegram.org/bot${tok}/sendMessage`, {method:"POST", body:new URLSearchParams({chat_id:chat, text:"✅ تم ربط متجر ركنة بتيليجرام. الطلبات بتوصلك هنا."})}); const j = await r.json(); out.textContent = j.ok ? "✓ وصلت الرسالة؟ إذا وصلت اضغط «حفظ المعلومات»." : "ما نجح: " + (j.description || ""); }
+  catch(_) { out.textContent = "صفحة Claude ما تسمح بالاتصال بتيليجرام. احفظ المعلومات وقول «حدّث المتجر»، وجرّب الطلب من رابط المتجر."; }
+});
+function fillInfo(){ bgDraft = okId(INFO.bg) ? INFO.bg : ""; drawBgPv(); $("bgUpL").hidden = !assets;  $("iAddr").value = INFO.addr || ""; $("iMap").value = INFO.map || ""; $("iHours").value = INFO.hours || ""; $("iDel").value = INFO.del || ""; $("iWa").value = INFO.wa || ""; $("iWa2").value = INFO.wa2 || ""; $("iBank").value = INFO.bank || ""; $("iHolder").value = INFO.holder || ""; $("iAcc").value = INFO.acc || ""; $("iPayNote").value = INFO.payNote || ""; $("iPayPhone").value = INFO.payPhone || ""; $("iRev").value = INFO.review || ""; $("iBank2").value = INFO.bank2 || ""; $("iHolder2").value = INFO.holder2 || ""; $("iAcc2").value = INFO.acc2 || ""; $("iPayPhone2").value = INFO.payPhone2 || ""; $("iTgTok").value = INFO.tgTok || ""; $("iTgChat").value = INFO.tgChat || ""; }
 $("infoForm").onsubmit = async e => {
   e.preventDefault(); if (!db) return;
   const m = $("iMap").value.trim();
   if (m && !/^https:\/\//.test(m)) return toast("الرابط لازم يبدأ بـ https://", true);
-  const data = {addr:$("iAddr").value.trim(), map:m, hours:$("iHours").value.trim(), del:$("iDel").value.trim(), wa:$("iWa").value.replace(/\D/g,""), wa2:$("iWa2").value.replace(/\D/g,""), bank:$("iBank").value.trim(), holder:$("iHolder").value.trim(), acc:$("iAcc").value.trim(), payNote:$("iPayNote").value.trim(), payPhone:$("iPayPhone").value.replace(/\D/g,""), review:(/^https:\/\//.test($("iRev").value.trim()) ? $("iRev").value.trim() : ""), bank2:$("iBank2").value.trim(), holder2:$("iHolder2").value.trim(), acc2:$("iAcc2").value.trim(), payPhone2:$("iPayPhone2").value.replace(/\D/g,""), bg:bgDraft || ""};
+  const data = {addr:$("iAddr").value.trim(), map:m, hours:$("iHours").value.trim(), del:$("iDel").value.trim(), wa:$("iWa").value.replace(/\D/g,""), wa2:$("iWa2").value.replace(/\D/g,""), bank:$("iBank").value.trim(), holder:$("iHolder").value.trim(), acc:$("iAcc").value.trim(), payNote:$("iPayNote").value.trim(), payPhone:$("iPayPhone").value.replace(/\D/g,""), review:(/^https:\/\//.test($("iRev").value.trim()) ? $("iRev").value.trim() : ""), bank2:$("iBank2").value.trim(), holder2:$("iHolder2").value.trim(), acc2:$("iAcc2").value.trim(), payPhone2:$("iPayPhone2").value.replace(/\D/g,""), tgTok:$("iTgTok").value.trim(), tgChat:$("iTgChat").value.trim().replace(/[^\d-]/g,""), bg:bgDraft || ""};
   try { await db.doc("config/store").set(data); toast("تم حفظ معلومات المحل"); }
   catch(err) { toast("تعذّر الحفظ", true); setStatus("تعذّر الحفظ: " + (err && err.message || "")); }
 };
@@ -1525,7 +1590,7 @@ async function connect(){
     refresh();
   }, () => { clearTimeout(timer); setStatus("تعذّر الاتصال بقاعدة البيانات."); });
   db.doc("config/store").onSnapshot(s => {
-    if (s.exists) { DB_INFO = s.data(); INFO = {...DEF_INFO, ...FILE_INFO, ...DB_INFO}; renderInfo(); }
+    if (s.exists) { DB_INFO = s.data(); INFO = {...DEF_INFO, ...FILE_INFO, ...DB_INFO}; renderInfo();  renderCart(); }
   }, () => {});
   db.doc("config/look").onSnapshot(s => { if (s.exists) { DB_LOOK = s.data(); if (!$("adm").classList.contains("on")) setLook(); } }, () => {});
   db.doc("config/cats").onSnapshot(s => {
@@ -1545,7 +1610,7 @@ const start = d => {
     if (cl.length) FILE_CATS = cl;
     BASE = (j.products || []).filter(x => x && okId(x.id));
     if (j.look && typeof j.look === "object") { FILE_LOOK = j.look; setLook(); }
-    if (j.info && typeof j.info === "object") { FILE_INFO = j.info; INFO = {...DEF_INFO, ...FILE_INFO, ...(DB_INFO || {})}; renderInfo(); }
+    if (j.info && typeof j.info === "object") { FILE_INFO = j.info; INFO = {...DEF_INFO, ...FILE_INFO, ...(DB_INFO || {})}; renderInfo();  renderCart(); }
     loaded = true; applyCats(); refresh();
   }).catch(() => { loaded = true; $("grid").innerHTML = '<p class="empty">تعذّر تحميل المنتجات، حدّث الصفحة.</p>'; });
   connect();
