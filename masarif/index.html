@@ -75,6 +75,8 @@ bdi,.n{font-variant-numeric:tabular-nums;white-space:nowrap}
     <h2>الأولى بالسداد</h2><div id="top"></div>
     <div class="hd"><h2>المصاريف المتغيرة</h2><button id="limBtn">حدد سقف</button></div><p class="m">مثل البترول والأكل: سجل كل مرة المبلغ اللي دفعته.</p><div id="cats"></div>
     <div class="hd"><h2>المصاريف الثابتة</h2><button id="fixBtn">+ ثابت</button></div><p class="m" id="fsum"></p><div id="fixes"></div>
+    <h2>نقل البيانات بين النسختين</h2><p class="m">من النسخة اللي فيها الجديد اضغط «نسخ بياناتي»، وفي الثانية اضغط «لصق بيانات». الأحدث هو اللي يبقى.</p>
+    <div class="act" style="margin-top:10px"><button id="syc">نسخ بياناتي</button><button id="syp">لصق بيانات</button></div>
     <h2>النسخة الاحتياطية</h2><p class="m" id="bkw"></p>
     <div class="act" style="margin-top:10px"><button id="bks" hidden>حفظ نسخة</button><button id="bkr">استرجاع نسخة</button></div>
     <input type="file" id="bkf" accept=".json,application/json" hidden aria-label="ملف النسخة الاحتياطية">
@@ -228,9 +230,9 @@ label input.a{font-size:30px;font-weight:700;min-height:64px}
 </form></dialog>
 
 <dialog id="dr" aria-labelledby="drh"><form id="fr" novalidate>
-  <h2 id="drh">استرجاع نسخة</h2><p id="rin"></p>
+  <h2 id="drh"></h2><label id="rpl">الصق البيانات هنا<textarea id="rp" rows="3" autocomplete="off"></textarea></label><p id="rin" style="margin-top:12px" role="status"></p>
   <p class="err" role="alert"></p>
-  <div class="act"><button class="go">استرجاع</button><button type="button" data-close>إلغاء</button></div>
+  <div class="act"><button class="go">تحديث البيانات</button><button type="button" data-close>إلغاء</button></div>
 </form></dialog>
 
 <dialog id="dl2" aria-labelledby="dlh"><form id="fl" novalidate>
@@ -383,10 +385,10 @@ const why=e=>e?.code==='quota_exceeded'?'مساحة الحفظ امتلأت. ا�
 // Each saved change keeps what was there before, so the last steps can be taken back one by one
 let raw={},busy=false;const hist=[],copy=o=>o?JSON.parse(JSON.stringify(o)):null;
 const step=h=>{const o=h.prev||h.next||{};return(!h.prev?'إضافة ':!h.next?'حذف ':'تعديل ')+(o.who===FARM&&o.kind==='exp'?'تكلفة مشروع':{prj:'دخل مشروع',exp:'مصروف',debt:'دين',fix:'مصروف ثابت',sav:'حركة مدخرات',set:'الميزانية أو السقف أو الهدف'}[o.kind]||'سجل')+(o.name||o.cat||o.src?' ('+(o.name||o.cat||o.src)+')':'')};
-async function put(id,data){const prev=copy(raw[id]);await write(id,data);hist.push({id,prev,next:copy(data)});if(hist.length>50)hist.shift();$('un').hidden=false}
+async function put(id,data){const prev=raw[id]?.kind==='del'?null:copy(raw[id]);await write(id,data);hist.push({id,prev,next:copy(data)});if(hist.length>50)hist.shift();$('un').hidden=false}
 async function back(){const h=hist[hist.length-1];if(!h||busy)return;busy=true;$('un').disabled=true;
   try{await write(h.id,h.prev);hist.pop();toast('تراجعت عن '+step(h),()=>write(h.id,h.next).then(()=>{hist.push(h);$('un').hidden=false;toast('رجعت '+step(h))}).catch(e=>toast(why(e))),'إعادة')}catch(e){toast(why(e))}finally{busy=false;$('un').disabled=false;$('un').hidden=!hist.length}}
-async function write(id,data){if(!col)throw{code:'unavailable'};const go=()=>data?col.doc(id).set(data):col.doc(id).delete();
+async function write(id,data,keep){if(!keep)data=data?{...data,mt:Date.now()}:{kind:'del',mt:Date.now()};if(!col)throw{code:'unavailable'};const go=()=>data?col.doc(id).set(data):col.doc(id).delete();
   try{await go()}catch(e){if(e?.code!=='unavailable')throw e;await new Promise(r=>setTimeout(r,500+Math.random()*700));await go()}}
 const body=({id,...r})=>JSON.parse(JSON.stringify(r)),nid=()=>col?col.doc().id:'x';
 async function save(f,id,data,msg,keep){const er=f.querySelector('.err'),bs=[...f.querySelectorAll('.act button:not([data-close])')];er.textContent='';bs.forEach(b=>b.disabled=true);
@@ -446,18 +448,27 @@ $('xdel').onclick=()=>{const e=ex.find(x=>x.id===X.id);e&&del($('dx'),e)};
 $('budBtn').onclick=()=>{$('ba').value=budget?fmt(budget).replace(/,/g,''):'';show($('db'))};
 $('fb').onsubmit=ev=>{ev.preventDefault();const s=$('ba').value.trim(),a=s?parse(s):0;if(!(a>=0))return $('fb').querySelector('.err').textContent='اكتب المبلغ بالأرقام، مثل 300';if(!ready)return $('fb').querySelector('.err').textContent='انتظر لين تفتح بياناتك';save($('fb'),'settings',setg({budget:a}),'انحفظت الميزانية')};
 $('un').onclick=back;
-// Backup: one JSON file with every record; restoring adds its records and overwrites the ones with the same id
-let restore=[];const KINDS=['exp','debt','fix','sav','set','prj'];
+// Backup file and copy/paste transfer share one JSON format
+let restore=[];const KINDS=['exp','debt','fix','sav','set','prj','del'];
 const lastBk=()=>{let d='';try{d=localStorage.getItem('masarif-backup')||''}catch{}$('bkw').textContent=okD(d)?'آخر نسخة حفظتها من هذا الجهاز: '+say(d):'احفظ ملف فيه كل بياناتك، وتقدر تسترجعه هنا أو في جهاز ثاني.'};lastBk();
+const pack=()=>JSON.stringify({app:'masarif',version:2,date:today(),records:raw}),mt=d=>num(d.mt||d.at);
+const same=(a,b)=>{const f=o=>JSON.stringify(Object.keys(o).filter(k=>k!=='mt').sort().map(k=>[k,o[k]]));return f(a)===f(b)};
+// Keeps the later version of each record, so the two copies can be brought together in either direction
+function preview(text){restore=[];let j;try{j=JSON.parse(text)}catch{}const go=$('fr').querySelector('.go');go.disabled=true;$('fr').querySelector('.err').textContent='';
+  if(!text.trim())return $('rin').textContent='';if(j?.app!=='masarif'||!j.records)return $('rin').textContent='هذي مب بيانات من التطبيق، أو ما انتسخت كاملة.';
+  if(!ready)return $('rin').textContent='انتظر لين تفتح بياناتك، وجرب مرة ثانية.';
+  let n=0,u=0,x=0;for(const[k,d]of Object.entries(j.records)){if(!/^[\w-]{1,80}$/.test(k)||!d||!KINDS.includes(d.kind))continue;const c=raw[k];
+    if(!c){if(d.kind==='del')continue;n++}else{if(mt(d)<mt(c)||same(c,d))continue;d.kind==='del'?x++:u++}restore.push([k,d])}
+  $('rin').textContent=restore.length?'بيتحدث: '+[n&&n+' جديد',u&&u+' معدل',x&&x+' محذوف'].filter(Boolean).join('، ')+'. باقي بياناتك هنا ما تتغير.':'ما في جديد: كل اللي في هذي البيانات موجود هنا.';go.disabled=!restore.length}
+function openR(paste,text){$('drh').textContent=paste?'لصق بيانات':'استرجاع نسخة';$('rpl').hidden=!paste;$('rp').value='';show($('dr'));preview(text||'')}
+$('syc').onclick=async()=>{if(!ready||!Object.keys(raw).length)return toast('ما في بيانات للنسخ');try{await navigator.clipboard.writeText(pack());toast('انتسخت بياناتك. افتح النسخة الثانية واضغط «لصق بيانات»')}catch{toast('ما قدرت أنسخ. استخدم «حفظ نسخة» بدلها')}};
+$('syp').onclick=()=>{openR(true);$('rp').focus()};$('rp').oninput=()=>preview($('rp').value);
 $('bks').onclick=async()=>{if(!ready||!Object.keys(raw).length)return toast('ما في بيانات للحفظ');
-  try{await dl.save({filename:'masarif-backup-'+today()+'.json',data:JSON.stringify({app:'masarif',version:1,date:today(),records:raw})});try{localStorage.setItem('masarif-backup',today())}catch{}lastBk();toast('انحفظت النسخة')}catch(e){toast('ما انحفظت النسخة')}};
+  try{await dl.save({filename:'masarif-backup-'+today()+'.json',data:pack()});try{localStorage.setItem('masarif-backup',today())}catch{}lastBk();toast('انحفظت النسخة')}catch(e){toast('ما انحفظت النسخة')}};
 $('bkr').onclick=()=>$('bkf').click();
-$('bkf').onchange=async()=>{const f=$('bkf').files[0];$('bkf').value='';if(!f)return;let j;try{j=JSON.parse(await f.text())}catch{}
-  restore=j?.app==='masarif'&&j.records?Object.entries(j.records).filter(([k,d])=>/^[\w-]{1,80}$/.test(k)&&d&&KINDS.includes(d.kind)):[];
-  if(!restore.length)return toast('هذا الملف مب نسخة احتياطية من التطبيق');
-  $('rin').textContent=`في الملف ${restore.length} سجل${okD(j.date)?' بتاريخ '+say(j.date):''}. بتنضاف لبياناتك الحالية، والسجل الموجود في الاثنين ياخذ قيمة الملف.`;show($('dr'))};
-$('fr').onsubmit=async ev=>{ev.preventDefault();const er=$('fr').querySelector('.err'),b=$('fr').querySelector('.go');if(!ready)return er.textContent='انتظر لين تفتح بياناتك';er.textContent='';b.disabled=true;let n=0;
-  try{for(const[k,d]of restore){await write(k,d);b.textContent=++n+' من '+restore.length}hist.length=0;$('un').hidden=true;$('dr').close();toast('رجعت '+n+' سجل')}catch(e){er.textContent=why(e)}finally{b.disabled=false;b.textContent='استرجاع'}};
+$('bkf').onchange=async()=>{const f=$('bkf').files[0];$('bkf').value='';if(!f)return;let t='';try{t=await f.text()}catch{}openR(false,t||'?')};
+$('fr').onsubmit=async ev=>{ev.preventDefault();const er=$('fr').querySelector('.err'),b=$('fr').querySelector('.go');if(!restore.length||b.disabled)return;er.textContent='';b.disabled=true;let n=0;
+  try{for(const[k,d]of restore){await write(k,d,true);b.textContent=++n+' من '+restore.length}hist.length=0;$('un').hidden=true;$('dr').close();toast('تحدثت بياناتك')}catch(e){er.textContent=why(e);b.disabled=false}finally{b.textContent='تحديث البيانات'}};
 $('wd').onclick=()=>openZ(null,true);$('goalBtn').onclick=()=>{$('oa').value=goal?fmt(goal).replace(/,/g,''):'';show($('dg'))};
 $('toSav').onclick=()=>{$('dx').close();openZ(null,false,smsG)};
 $('zc').onclick=ev=>{const b=ev.target.closest('button');if(b){Z.src=b.dataset.v;$('zn').value='';zchips()}};
