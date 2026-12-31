@@ -829,7 +829,7 @@ function ctl(x){
 let GRID = [];
 function cardIn(g){
   const x = gSel(g), many = g.vars.length > 1, d = many ? (x.d || "") : x.d;
-  return `<button class="img" data-o="${esc(x.id)}" aria-label="تفاصيل ${esc(g.t)}">${x.t?`<span class="tag">${esc(x.t)}</span>`:""}${many?`<span class="tag vt">${g.vars.length} أحجام</span>`:""}${(() => { const n = gal(x, g).length; return n ? `<span class="tag pcn">📷 ${n}</span>` : ""; })()}${ticon(x)}</button><div class="b"><h3>${esc(g.t)}</h3>${vchips(g, x, "data-v")}<div class="d">${esc(d)}</div><div class="row"><span class="price">${fmt(x.p)}</span>${ctl(x)}</div></div>`;
+  return `<button class="img" data-o="${esc(x.id)}" aria-label="تفاصيل ${esc(g.t)}">${x.t?`<span class="tag">${esc(x.t)}</span>`:""}${many?`<span class="tag vt">${g.vars.length} أحجام</span>`:""}${(() => { const n = gal(x, g).length; return n > 1 ? `<span class="tag pcn">📷 ${n}</span>` : ""; })()}${ticon(x)}${pic(x, g)}</button><div class="b"><h3>${esc(g.t)}</h3>${vchips(g, x, "data-v")}<div class="d">${esc(d)}</div><div class="row"><span class="price">${fmt(x.p)}</span>${ctl(x)}</div></div>`;
 }
 function card(g,i){
   return `<article class="p" data-gk="${esc(g.k)}" style="animation-delay:${Math.min(i,10)*40}ms">${cardIn(g)}</article>`;
