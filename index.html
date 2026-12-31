@@ -679,7 +679,8 @@ const typeOf = x => { const t = String(x.n || "") + " " + String(x.g || ""); for
 const CTYPE = {"tools": "shovel", "fert": "sack", "pest": "pbottle", "irr": "dripper", "seed": "seed", "pot": "pot"};
 const ticon = x => { const k = (x.c === "seed" && !/علف/.test(x.n) ? "seed" : "") || typeOf(x) || CTYPE[x.c] || (catOf(x.c) && CTYPE[catOf(x.c).i]) || "leaf"; return `<span class="li">${TICON[k] || TICON.leaf}</span>`; };
 const phOf = (x, g) => { const ok = a => Array.isArray(a) && a.some(okId); if (ok(x.ph)) return x.ph.filter(okId); const v = g && g.vars.find(v => ok(v.ph)); return v ? v.ph.filter(okId) : []; };
-const phImg = id => `<img src="img/g_${id.slice(0, 12)}.webp" alt="" loading="lazy" onerror="this.onerror=null;this.src='/_blob/${id}'">`;
+const BLOB = id => (window.__blob && window.__blob(id)) || (/github\.io$/.test(location.hostname) ? `img/a_${id}.webp` : `/_blob/${id}`);
+const phImg = id => `<img src="img/g_${id.slice(0, 12)}.webp" alt="" loading="lazy" onerror="this.onerror=null;this.src='${BLOB(id)}'">`;
 const gal = (x, g) => { const L = []; const pv = src(x) ? x : (g ? g.vars.find(v => src(v)) : null); if (pv) L.push(imgHtml(pv)); phOf(x, g).forEach(id => L.push(phImg(id))); return L; };
 let GAL = [], GALT = "";
 const icon = c => { const x = catOf(c); return x && ICON[x.i] && x.i !== "all" ? ICON[x.i] : ICON.all; };
@@ -693,7 +694,7 @@ const imgHtml = x => {
     h = `<i class="ph" style="background-image:url(sp/s${sh}.webp);background-position:${c*100/(SP_C-1)}% ${r*100/(SP_R-1)}%"></i>`;
   }
   if (typeof x.imf === "string" && /^[A-Za-z0-9_]{1,40}$/.test(x.imf)) h += `<img src="img/${x.imf}.webp" alt="" loading="lazy" onerror="this.remove()">`;
-  if (okId(x.img)) h += `<img src="/_blob/${x.img}" alt="" loading="lazy" onerror="this.remove()">`;
+  if (okId(x.img)) h += `<img src="${BLOB(x.img)}" alt="" loading="lazy" onerror="this.remove()">`;
   return h;
 };
 const pic = (x, g) => {
@@ -734,7 +735,7 @@ function applyLook(){
   document.querySelectorAll('a[href="#visit"]').forEach(a => a.style.display = L.shVisit === false ? "none" : "");
   $("fab").style.display = L.shFab === false ? "none" : "";
   $("rate").style.display = L.shRate === false ? "none" : "";
-  const lg = okId(L.logo) ? `/_blob/${L.logo}` : "logo.webp";
+  const lg = okId(L.logo) ? BLOB(L.logo) : "logo.webp";
   document.querySelectorAll("img.lg").forEach(i => { if (i.getAttribute("src") !== lg) { i.onerror = () => { i.onerror = null; i.src = "logo.webp"; }; i.src = lg; } });
   document.querySelectorAll("image.lgs").forEach(i => i.setAttribute("href", lg));
   document.title = (L.name || DEF_LOOK.name) === "ركنة" ? "Rukna Store" : (L.name || "");
@@ -749,7 +750,7 @@ function fillLook(src){
   for (const [id,k] of Object.entries(KCHK)) $(id).checked = src[k] !== false;
   drawLg();
 }
-function drawLg(){ $("lgPv").innerHTML = `<img src="${okId(lookDraft.logo) ? "/_blob/" + lookDraft.logo : "logo.webp"}" alt="" style="object-fit:contain">`; $("lgUpL").hidden = !assets; }
+function drawLg(){ $("lgPv").innerHTML = `<img src="${okId(lookDraft.logo) ? BLOB(lookDraft.logo) : "logo.webp"}" alt="" style="object-fit:contain">`; $("lgUpL").hidden = !assets; }
 function readLook(){
   const o = {...lookDraft};
   for (const [id,k] of Object.entries(KMAP)) o[k] = $(id).value.trim();
@@ -770,7 +771,7 @@ function merge(){
 }
 function applyCats(){ const l = DB_CATS || FILE_CATS || DEF_CATS; setCats(l); if (cat !== "all" && !catOf(cat)) cat = "all"; }
 function refresh(){ merge(); renderCats(); renderGrid(); renderCart(); if ($("adm").classList.contains("on")) { renderAdmin(); renderReview(); }
-  if (DBP && loaded) setStatus(`متصل. ${ALL.filter(x => !x.hidden).length} منتج معروض، و${ALL.filter(x => x.hidden).length} مخفي (منها ${needs().length} تحتاج مراجعة). تعديلاتك تظهر فوراً لكل من يفتح المتجر وهو مسجّل دخول في Claude.`); }
+  if (DBP && loaded) setStatus(`متصل. ${ALL.filter(x => !x.hidden).length} منتج معروض، و${ALL.filter(x => x.hidden).length} مخفي (منها ${needs().length} تحتاج مراجعة). ${window.__GHADMIN ? "تعديلاتك تنحفظ في جهازك، ولما تخلص اضغط «🚀 نشر التحديثات» تحت عشان توصل للزبائن." : "تعديلاتك تظهر فوراً لكل من يفتح المتجر وهو مسجّل دخول في Claude."}`); }
 try { cart = JSON.parse(localStorage.getItem("rukna-cart2") || "{}") || {}; } catch(e) {}
 const save = () => { try { localStorage.setItem("rukna-cart2", JSON.stringify(cart)); } catch(e) {} };
 
@@ -1442,7 +1443,7 @@ $("catSave").onclick = async () => {
   catch(err) { toast("تعذّر الحفظ", true); setStatus("تعذّر حفظ الأصناف: " + (err && err.message || "")); }
 };
 let bgDraft = "";
-function drawBgPv(){ $("bgPv").innerHTML = bgDraft ? `<img src="/_blob/${bgDraft}" alt="">` : '<span class="note">لا توجد</span>'; }
+function drawBgPv(){ $("bgPv").innerHTML = bgDraft ? `<img src="${BLOB(bgDraft)}" alt="">` : '<span class="note">لا توجد</span>'; }
 $("bgFile").onchange = async e => {
   const f = e.target.files[0]; if (!f || !assets) return;
   setStatus("جاري رفع صورة الخلفية…");
@@ -1452,7 +1453,7 @@ $("bgFile").onchange = async e => {
 $("bgNone").onclick = () => { bgDraft = ""; drawBgPv(); };
 function applyBg(){
   const h = document.querySelector(".hero"), id = okId(INFO.bg) ? INFO.bg : "";
-  const src = id ? `/_blob/${id}` : (INFO.bgFile === "bg.jpg" ? "bg.jpg" : "");
+  const src = id ? BLOB(id) : (INFO.bgFile === "bg.jpg" ? "bg.jpg" : "");
   h.classList.toggle("photo", !!src);
   h.style.backgroundImage = src ? `linear-gradient(180deg,rgba(40,14,4,.78),rgba(40,14,4,.45) 55%,rgba(0,80,40,.35)),url(${src})` : "";
 }
